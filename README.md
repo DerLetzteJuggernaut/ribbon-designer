@@ -52,6 +52,7 @@ Doppelklick = Farbe. Dazu Schnellfarben, „＋ Links/Rechts“, „Gleich breit
   eigener Art, Farbe, Größe, Lage und Drehung
 - **Strg+C / Strg+V**: Symbole, Kranz, Sterne, Text oder ganze Einträge kopieren und einfügen – auch als Bild in
   andere Programme, und Bilder aus anderen Programmen (Browser, Screenshot, Explorer) als Symbol einfügen
+- **Spiegeln**: Symbole waagerecht oder senkrecht spiegeln – per Schalter, Rechtsklick oder Taste H / V
 - **Entf** entfernt die Auswahl, **Rechtsklick** öffnet ein Menü
 - Einträge in der Liste oder in der Ansicht „Ribbon-Leiste“ an eine andere Stelle ziehen
 - Strg+Z / Strg+Y = Rückgängig / Wiederholen, Strg+S = Speichern, Strg+D = Kopieren, Strg+E = Export

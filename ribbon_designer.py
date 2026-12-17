@@ -660,6 +660,13 @@ class BadgeEditor(ttk.Frame):
         f.add(y, 6, "symbol_x", "Versatz waagerecht", "int", lo=-200, hi=200, step=2)
         f.add(y, 7, "symbol_y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
         f.add(y, 8, "symbol_rot", "Drehung (°)", "int", lo=-180, hi=180, step=5)
+        fl = ttk.Frame(y)   # beide Schalter in einer Zeile, damit der Reiter nicht zu hoch wird
+        fl.grid(row=9, column=0, columnspan=2, sticky="w")
+        for col, (key, label) in enumerate((("symbol_flip_h", "Waagerecht spiegeln"),
+                                            ("symbol_flip_v", "Senkrecht spiegeln"))):
+            sub = ttk.Frame(fl)
+            sub.grid(row=0, column=col, sticky="w", padx=(0, 26))
+            f.add(sub, 0, key, label, "bool")
 
         t = tab(nb, "  Text  ")
         f.add(t, 0, "text", "Text", "text")
@@ -723,6 +730,8 @@ class BadgeEditor(ttk.Frame):
         x.add(right, 1, "x", "Versatz waagerecht", "int", lo=-200, hi=200, step=2)
         x.add(right, 2, "y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
         x.add(right, 3, "rot", "Drehung (°)", "int", lo=-180, hi=180, step=5)
+        x.add(right, 4, "flip_h", "Waagerecht spiegeln", "bool")
+        x.add(right, 5, "flip_v", "Senkrecht spiegeln", "bool")
 
     def _extras(self):
         return self.item.setdefault("extra_symbols", []) if self.item is not None else []
@@ -1081,6 +1090,9 @@ class RibbonDesigner(tk.Tk):
         self.canvas.bind("<Button-5>", lambda e: self._pv_wheel(e, -1))
         self.canvas.bind("<Escape>", lambda e: self._set_sel([]))
         self.canvas.bind("<Delete>", lambda e: self.delete_elements())
+        for key, vert in (("h", False), ("H", False), ("v", True), ("V", True)):
+            # nur ohne Strg – sonst würde Strg+V zusätzlich spiegeln
+            self.canvas.bind(f"<KeyPress-{key}>", lambda e, vert=vert: None if e.state & 0x0004 else self.mirror(vert))
         self.canvas.bind("<Button-3>", self._pv_menu)
         self.canvas.bind("<Control-a>", lambda e: (self._set_sel(sorted(self._hits)), "break")[1])
         self.hint = ttk.Label(main, text="", style="Hint.TLabel")
@@ -1369,7 +1381,7 @@ class RibbonDesigner(tk.Tk):
             self.hint.config(text=T("Tipp: Elemente mit der Maus ziehen · am Griff ⟳ oder mit dem Mausrad drehen "
                                     "(Umschalt = 15°-Schritte bzw. fein) · Strg+Klick = mehrere · Strg+A = alle · "
                                     "Strg+C / Strg+V = kopieren / einfügen (auch Bilder aus anderen Programmen) · "
-                                    "Entf = entfernen · Rechtsklick = Menü"))
+                                    "H / V = spiegeln · Entf = entfernen · Rechtsklick = Menü"))
             self._draw_sel()
         else:
             self.hint.config(text="")
@@ -1566,6 +1578,36 @@ class RibbonDesigner(tk.Tk):
                 d[kx] = int(max(-lx, min(lx, round(vx + nx - mx))))
                 d[ky] = int(max(-ly, min(ly, round(vy + ny - my))))
 
+    def mirror(self, vertical=False):
+        """Auswahl spiegeln (H = waagerecht, V = senkrecht). Symbole werden selbst gespiegelt, bei mehreren
+        Elementen wird außerdem ihre Lage an der gemeinsamen Mitte gespiegelt."""
+        it = self.items[self.current]
+        if item_type(it) != "abzeichen":
+            return
+        snap = self._snapshot(self._sel)
+        if not snap:
+            return
+        if len(snap) > 1:
+            lo = min(v[1 if vertical else 0] for v in snap.values())
+            hi = max(v[1 if vertical else 0] for v in snap.values())
+            mid = (lo + hi) / 2
+        lx, ly = self.DRAG_LIMIT
+        for k, (mx, my, vx, vy, vr) in snap.items():
+            d, kx, ky, kr, _ = self._elem(k)
+            fk = ("flip_v" if vertical else "flip_h") if k.startswith("extra") else \
+                ("symbol_flip_v" if vertical else "symbol_flip_h") if k == "symbol" else None
+            if fk:
+                d[fk] = not d.get(fk, False)
+            d[kr] = self._norm_angle(-vr)          # gespiegelt dreht sich die Richtung um
+            if len(snap) > 1:
+                if vertical:
+                    d[ky] = int(max(-ly, min(ly, round(vy + 2 * (mid - my)))))
+                else:
+                    d[kx] = int(max(-lx, min(lx, round(vx + 2 * (mid - mx)))))
+        self.editors["abzeichen"].load(it)
+        self.changed()
+        self.update_preview()
+
     def _live(self):
         """Während des Ziehens schnell neu zeichnen."""
         if self._job:
@@ -1676,7 +1718,8 @@ class RibbonDesigner(tk.Tk):
             ex = {"symbol": it.get("symbol"), "arrangement": B.arrangement(it), "symbol2": it.get("symbol2"),
                   "file": it.get("symbol_file", ""), "tint": it.get("symbol_tint", "Original"),
                   "size": it.get("symbol_size", 1.0), "x": it.get("symbol_x", 0), "y": it.get("symbol_y", 0),
-                  "rot": it.get("symbol_rot", 0)}
+                  "rot": it.get("symbol_rot", 0), "flip_h": it.get("symbol_flip_h", False),
+                  "flip_v": it.get("symbol_flip_v", False)}
         else:
             ex = copy.deepcopy(it["extra_symbols"][int(key[5:])])
         f = ex.get("file", "")
@@ -1815,6 +1858,11 @@ class RibbonDesigner(tk.Tk):
                       command=lambda: (self.copy(), self.paste()))
         m.add_command(label=T("Entfernen"), accelerator=T("Entf"), state="normal" if has else "disabled",
                       command=self.delete_elements)
+        m.add_separator()
+        m.add_command(label=T("Waagerecht spiegeln"), accelerator="H", state="normal" if has else "disabled",
+                      command=lambda: self.mirror(False))
+        m.add_command(label=T("Senkrecht spiegeln"), accelerator="V", state="normal" if has else "disabled",
+                      command=lambda: self.mirror(True))
         m.add_separator()
         m.add_command(label=T("Alles auswählen"), accelerator=T("Strg+A"),
                       command=lambda: self._set_sel(sorted(self._hits)))

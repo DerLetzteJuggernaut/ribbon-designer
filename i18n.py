@@ -143,10 +143,10 @@ EN = {
         "Tip: drag ribbons in the rack with the mouse to change their order.",
     "Tipp: Elemente mit der Maus ziehen · am Griff ⟳ oder mit dem Mausrad drehen (Umschalt = 15°-Schritte bzw. "
     "fein) · Strg+Klick = mehrere · Strg+A = alle · Strg+C / Strg+V = kopieren / einfügen (auch Bilder aus anderen "
-    "Programmen) · Entf = entfernen · Rechtsklick = Menü":
+    "Programmen) · H / V = spiegeln · Entf = entfernen · Rechtsklick = Menü":
         "Tip: drag elements with the mouse · rotate with the ⟳ handle or the mouse wheel (Shift = 15° steps or fine) "
         "· Ctrl+click = several · Ctrl+A = all · Ctrl+C / Ctrl+V = copy / paste (also images from other programs) "
-        "· Del = remove · right-click = menu",
+        "· H / V = mirror · Del = remove · right-click = menu",
     "nicht gespeichert": "not saved",
     "{n} Einträge   ·   Projekt: {name}   ·   Ausgewählt: {sel} ({typ})":
         "{n} entries   ·   Project: {name}   ·   Selected: {sel} ({typ})",
@@ -201,4 +201,5 @@ EN = {
     "Die Zwischenablage enthält kein Bild und kein Symbol.": "The clipboard holds no image and no symbol.",
     "Eintrag eingefügt.": "Entry pasted.", "Eingefügtes Bild": "Pasted image",
     "{n} Element(e) eingefügt.": "{n} element(s) pasted.",
+    "Waagerecht spiegeln": "Mirror horizontally", "Senkrecht spiegeln": "Mirror vertically",
 }

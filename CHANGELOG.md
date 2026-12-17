@@ -3,6 +3,13 @@
 Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröffentlicht sie unter
 [Releases](../../releases). Die Build-Nummer entspricht dem Release `build-N`.
 
+## Build 16 – 17.12.2026
+- **Symbole spiegeln**: Schalter „Waagerecht spiegeln“ und „Senkrecht spiegeln“ für das Hauptsymbol und jedes
+  weitere Symbol, mit Drehung kombinierbar
+- In der Vorschau: ausgewählte Elemente mit **H** (waagerecht) oder **V** (senkrecht) spiegeln, auch über das
+  Rechtsklick-Menü. Bei mehreren Elementen wird zusätzlich ihre Anordnung gespiegelt (links ↔ rechts bzw.
+  oben ↔ unten)
+
 ## Build 15 – 17.12.2026
 - Jeder Build prüft jetzt automatisch unter Windows Zwischenablage (Strg+C/Strg+V) und Arma-3-Export
 

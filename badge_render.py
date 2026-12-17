@@ -95,6 +95,8 @@ def default_badge(name="Neues Bild-Ribbon"):
         "symbol_y": 0,
         "symbol_x": 0,
         "symbol_rot": 0,
+        "symbol_flip_h": False,   # waagerecht gespiegelt
+        "symbol_flip_v": False,   # senkrecht gespiegelt
         "extra_symbols": [],      # weitere Symbole, siehe default_extra()
         # Text
         "text": "",
@@ -842,14 +844,25 @@ def _paint_symbol(L, sym, x, y, size, tint, arr, sym2, path, item, k, base_dir, 
 def default_extra(i=0):
     """Zusätzliches, frei platzierbares Symbol."""
     return {"symbol": "Stern (groß)", "arrangement": "Einzeln", "symbol2": "Gleiches Symbol", "file": "",
-            "tint": "Original", "size": 0.6, "x": (-160, 160, -120, 120)[i % 4], "y": 0, "rot": 0}
+            "tint": "Original", "size": 0.6, "x": (-160, 160, -120, 120)[i % 4], "y": 0, "rot": 0,
+            "flip_h": False, "flip_v": False}
 
 
-def _on_layer(img, fn, angle=0.0):
-    """Element auf eigener Ebene zeichnen (sauberes Überblenden), optional um seine Mitte drehen
-    (Grad, positiv = im Uhrzeigersinn) und Ebene + Umriss zurückgeben."""
+def _on_layer(img, fn, angle=0.0, flip_h=False, flip_v=False):
+    """Element auf eigener Ebene zeichnen (sauberes Überblenden), optional an seiner Mitte spiegeln,
+    um seine Mitte drehen (Grad, positiv = im Uhrzeigersinn) und Ebene + Umriss zurückgeben."""
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     fn(layer)
+    if flip_h or flip_v:
+        bb = layer.getchannel("A").getbbox()
+        if bb:
+            part = layer.crop(bb)
+            if flip_h:
+                part = part.transpose(Image.FLIP_LEFT_RIGHT)
+            if flip_v:
+                part = part.transpose(Image.FLIP_TOP_BOTTOM)
+            layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+            layer.paste(part, bb[:2])
     angle = float(angle or 0) % 360
     if angle:
         bb = layer.getchannel("A").getbbox()
@@ -918,7 +931,7 @@ def render_badge(item, scale=1, base_dir="", hits=None, only=None):
         note("symbol", _on_layer(on("symbol"), lambda L: _paint_symbol(
             L, sym, scx, sy, float(item.get("symbol_size", 1.0)), item.get("symbol_tint", "Original"), arrangement(item),
             item.get("symbol2"), item.get("symbol_file", ""), item, k, base_dir),
-            item.get("symbol_rot", 0))[1])
+            item.get("symbol_rot", 0), item.get("symbol_flip_h", False), item.get("symbol_flip_v", False))[1])
 
     # Zusätzliche Symbole – jedes frei platziert, eigene Art, Farbe, Größe und Drehung
     for i, ex in enumerate(item.get("extra_symbols") or []):
@@ -929,7 +942,8 @@ def render_badge(item, scale=1, base_dir="", hits=None, only=None):
         ex_y = H / 2 + float(ex.get("y", 0)) * k
         note(f"extra{i}", _on_layer(on(f"extra{i}"), lambda L, ex=ex, esym=esym, ex_x=ex_x, ex_y=ex_y: _paint_symbol(
             L, esym, ex_x, ex_y, float(ex.get("size", 0.6)), ex.get("tint", "Original"), ex.get("arrangement", "Einzeln"),
-            ex.get("symbol2"), ex.get("file", ""), item, k, base_dir, own_metal=True), ex.get("rot", 0))[1])
+            ex.get("symbol2"), ex.get("file", ""), item, k, base_dir, own_metal=True), ex.get("rot", 0),
+            ex.get("flip_h", False), ex.get("flip_v", False))[1])
 
     # Sterne
     n = int(item.get("stars", 0))
