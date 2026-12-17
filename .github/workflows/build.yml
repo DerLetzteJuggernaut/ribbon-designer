@@ -20,6 +20,9 @@ jobs:
         run: python -m pip install --upgrade pillow sv-ttk pyinstaller
       - name: Kurztest (Rendern ohne Fenster)
         run: python -c "import badge_render as B, ribbon_render as R; [B.render_badge(v,1) for v in B.presets().values()]; [R.render_ribbon(v,2) for v in R.PRESETS.values()]; print('ok')"
+      - name: Selbsttest unter Windows (Zwischenablage, Arma-Export)
+        continue-on-error: true
+        run: python tools/selftest_windows.py
       - name: Build-Nummer einbauen
         shell: bash
         run: echo "BUILD = \"${{ github.run_number }}\"" > build_info.py

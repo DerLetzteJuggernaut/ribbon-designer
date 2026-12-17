@@ -3,6 +3,9 @@
 Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröffentlicht sie unter
 [Releases](../../releases). Die Build-Nummer entspricht dem Release `build-N`.
 
+## Build 15 – 17.12.2026
+- Jeder Build prüft jetzt automatisch unter Windows Zwischenablage (Strg+C/Strg+V) und Arma-3-Export
+
 ## Build 14 – 17.12.2026
 - **Beliebig viele Symbole**: neuer Reiter „Weitere Symbole“ – zusätzlich zum Hauptsymbol beliebig viele Symbole
   einzeln hinzufügen, kopieren und löschen, jedes mit eigener Art (auch gekreuzt/Paar oder eigenes Bild),
