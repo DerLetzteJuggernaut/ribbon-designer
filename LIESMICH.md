@@ -41,7 +41,7 @@ Doppelklick = Farbe. Dazu Schnellfarben, „＋ Links/Rechts“, „Gleich breit
   - Text (z. B. „TK“ links und rechts, „1000 M“), Farbe, Größe, Position, Hintergrund: Metallplatte
     (Gold, Silber, dunkles Messing), schwarz mit Goldrand oder Schriftband
 - **Ordensband**: klassische Bandschnalle aus Streifen mit Sternen/Eichenlaub
-- **Bild**: fertiges PNG, z. B. die 34 Entwürfe im Ordner `vorlagen`
+- **Bild**: fertiges PNG, z. B. die 67 Entwürfe im Ordner `vorlagen`
 
 ## Vorlagen
 Menü „Vorlagen“:

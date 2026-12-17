@@ -1,0 +1,52 @@
+# Changelog – Ribbon Designer
+
+Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröffentlicht sie unter
+[Releases](../../releases). Die Build-Nummer entspricht dem Release `build-N`.
+
+## Build 9 – 17.12.2026
+- Alle Entwürfe aus dem Chat „Sterne-Bilder mit Hintergrund“ sind jetzt als fertige Vorlagen dabei: 33 weitere
+  Ribbons (u. a. 1–3 Sterne dunkel, 500 Stunden in allen Varianten, Ausbilder Stufe 1–5 (grün), Allrounder,
+  Armad Spielfehler, Führung von Oben, One Man Army in allen Varianten, Sniper 1000 m, Spende, Teamkill
+  Purple Heart und Schädel, Kampagne, You Shall Not Pass, Zauberer) – insgesamt 67 Vorlagen mit Stoff-Optik
+- Lange Vorlagenliste im Menü wird in Spalten umbrochen
+- Changelog eingeführt, Release-Beschreibungen kommen jetzt automatisch aus dieser Datei
+
+## Build 8 – 17.12.2026
+- Alle Symbole haben jetzt denselben Metallverlauf, dieselbe Kontur und denselben Schatten wie Kranz und Sterne
+
+## Build 7 – 17.12.2026
+- Sturmgewehr, Scharfschützengewehr, LMG und RPG als glatte Silhouetten ohne Rillen, Punkte oder Streifen
+
+## Build 6 – 17.12.2026
+- Sturmgewehr (M4-Stil), Scharfschützengewehr, LMG (Minimi-Stil) und RPG (RPG-7-Stil) nach Vorlagen neu gezeichnet
+- Alle Waffen zeigen mit der Mündung nach rechts, standardmäßig etwas größer
+
+## Build 5 – 17.12.2026
+- Symbole als geprägtes Metall mit Tiefe statt flacher Fläche
+- Waffen und Panzer detaillierter
+- Totenköpfe: einzeln, mit Knochen, mit Gewehren, mit Messern, mit Schwingen (+ 3 Vorlagen)
+- Stoffstruktur liegt nur noch auf dem Band, nicht mehr über Kranz, Sternen und Symbolen
+
+## Build 4 – 17.12.2026
+- Kranzformen: Eichenlaub (Schwingen/Rund), Lorbeer (Schwingen/Rund), Palmzweige
+- Sterne „Unter dem Kranz“ überschneiden den Kranz nicht mehr
+- Text-Hintergrund: Metallplatte Gold/Silber, Messing dunkel, Schwarz mit Goldrand, Schriftband Gold/Silber
+- 18 Waffengattungs-Symbole (Scharfschütze, Schütze, MG, RPG, Panzer, Jet, Hubschrauber, Fallschirmjäger,
+  Pionier, Fernmelder, Artillerie, Aufklärung, Drohne, Granate, Fadenkreuz, Kampfmesser, Logistik, Marine),
+  optional „gekreuzt“; Metallwahl Gold/Silber/Bronze/Weiß
+- 9 Vorlagen für Waffengattungen
+
+## Build 3 – 17.12.2026
+- Schleife statt farbigem Kästchen in der Mitte des Kranzes
+- Sterne weichen dem Kranz automatisch aus
+- Neuer Streifen-Editor: Balken anklicken, ziehen zum Verschieben, Kante ziehen für Breite, Doppelklick für Farbe,
+  Schnellfarben und fertige Muster
+
+## Build 2 – 17.12.2026
+- Erste Windows-EXE als GitHub-Release zum direkten Download
+
+## Build 1 – 17.12.2026
+- Erster automatischer Windows-Build (nur als Artefakt)
+- Stand v3.1: Windows-11-Oberfläche mit Hell/Dunkel, Stoff-Texturen (Seide, Grosgrain, Satin, Samt, Leinen,
+  Köper, Glatt), Bild-Ribbons im Stil der Clan-Entwürfe, klassische Ordensbänder mit Sternen und Eichenlaub,
+  34 fertige Entwürfe, PNG-Export einzeln und als Ribbon-Leiste

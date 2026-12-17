@@ -26,13 +26,13 @@ jobs:
         with:
           name: RibbonDesigner-exe
           path: dist/RibbonDesigner.exe
+      - name: Release-Text aus dem Changelog
+        run: python tools/release_notes.py ${{ github.run_number }}
       - name: Als Release veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Ribbon Designer (Build ${{ github.run_number }})
-          body: |
-            Fertige Windows-EXE. Herunterladen und doppelklicken, keine Installation nötig.
-            Beim ersten Start kann Windows SmartScreen warnen: „Weitere Informationen“ → „Trotzdem ausführen“.
+          body_path: notes.md
           files: dist/RibbonDesigner.exe
           make_latest: true

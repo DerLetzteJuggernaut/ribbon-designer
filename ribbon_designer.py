@@ -737,11 +737,14 @@ class RibbonDesigner(tk.Tk):
         mt.add_cascade(label="Ordensbänder (bearbeitbar)", menu=m_s)
         m_i = tk.Menu(mt, tearoff=False)
         if os.path.isdir(TEMPLATE_DIR):
-            for fn in sorted(os.listdir(TEMPLATE_DIR)):
-                if fn.lower().endswith(".png"):
-                    label = fn[:-4].replace("Ribbon_", "").replace("_Stoff", "").replace("_", " ")
-                    m_i.add_command(label=label, command=lambda fn=fn, label=label: self.add_item(
-                        {"type": "bild", "name": label, "path": os.path.join("vorlagen", fn)}))
+            files = sorted(f for f in os.listdir(TEMPLATE_DIR) if f.lower().endswith(".png"))
+            for i, fn in enumerate(files):
+                label = (fn[:-4].replace("Ribbon_", "").replace("_Stoff", "").replace("_", " ")
+                         .replace("ae", "ä").replace("ue", "ü").replace("Schaedel", "Schädel"))
+                # lange Liste in Spalten umbrechen, damit sie auf den Bildschirm passt
+                m_i.add_command(label=label, columnbreak=(i > 0 and i % 24 == 0),
+                                command=lambda fn=fn, label=label: self.add_item(
+                                    {"type": "bild", "name": label, "path": os.path.join("vorlagen", fn)}))
         mt.add_cascade(label="Fertige Entwürfe (Bilder)", menu=m_i)
         mb.pack(side="left", padx=6)
 
