@@ -29,11 +29,16 @@ Doppelklick = Farbe. Dazu Schnellfarben, „＋ Links/Rechts“, „Gleich breit
 - **Bild-Ribbon** (440×152, Export bis 1320×456) im Stil der Clan-Entwürfe:
   - Grund aus Streifen (senkrecht oder waagerecht, spiegelbar), Effekte Strahlen/Verlauf, Abdunklung am Rand
   - Seitenrand in frei wählbarer Farbe, schwarze und goldene Linie, Goldleisten oben/unten
-  - Eichenlaubkranz mit Schleife (Gold, Silber, Bronze), Größe und Höhe einstellbar
+  - Kranz mit Schleife in 5 Formen: Eichenlaub (Schwingen/Rund), Lorbeer (Schwingen/Rund), Palmzweige –
+    in Gold, Silber, Bronze oder Weiß, Größe und Höhe einstellbar
   - Sterne weichen dem Kranz automatisch aus (werden bei Bedarf kleiner oder rücken nach oben)
   - Sterne: Reihe, „1 oben, 2 unten“, links und rechts, Kreis (Europasterne), unter dem Kranz
-  - Symbol: rotes Kreuz, großer Stern, Eichenlaub-Zweig oder **eigenes Bild** (PNG, auf Wunsch gold/silber eingefärbt)
-  - Text (z. B. „TK“ links und rechts, „1000 M“), Farbe, Größe, Position
+  - Symbol: rotes Kreuz, großer Stern, Eichenlaub-Zweig, **Waffengattungen** (Scharfschütze, Schütze, MG,
+    Panzerabwehr/RPG, Panzer, Jet, Hubschrauber, Fallschirmjäger, Pionier, Fernmelder, Artillerie, Aufklärung,
+    Drohne, Granate, Fadenkreuz, Kampfmesser, Logistik, Marine) in Metall – auf Wunsch „gekreuzt“ –
+    oder **eigenes Bild** (PNG, auf Wunsch gold/silber eingefärbt)
+  - Text (z. B. „TK“ links und rechts, „1000 M“), Farbe, Größe, Position, Hintergrund: Metallplatte
+    (Gold, Silber, dunkles Messing), schwarz mit Goldrand oder Schriftband
 - **Ordensband**: klassische Bandschnalle aus Streifen mit Sternen/Eichenlaub
 - **Bild**: fertiges PNG, z. B. die 34 Entwürfe im Ordner `vorlagen`
 

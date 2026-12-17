@@ -12,6 +12,8 @@ import random
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops, ImageOps
 
+from symbols import WEAPON_SYMBOLS, draw_weapon
+
 BASE_W, BASE_H = 440, 152
 SS = 2  # Supersampling
 
@@ -24,9 +26,10 @@ METALS = {
 
 BG_EFFECTS = ["Einfarbig", "Strahlen", "Verlauf", "Strahlen + Verlauf"]
 STAR_LAYOUTS = ["Reihe", "1 oben, 2 unten", "Links und rechts", "Kreis (Europa)", "Unter dem Kranz"]
-SYMBOLS = ["Keins", "Rotes Kreuz", "Stern (groß)", "Eichenlaub-Zweig", "Eigenes Bild"]
+SYMBOLS = (["Keins", "Rotes Kreuz", "Stern (groß)", "Eichenlaub-Zweig"] + list(WEAPON_SYMBOLS)
+           + ["Eigenes Bild"])
 TEXT_POS = ["Mitte", "Links und rechts", "Unten", "Oben"]
-TINTS = ["Original", "Gold", "Silber", "Weiß", "Dunkel"]
+TINTS = ["Original", "Gold", "Silber", "Bronze", "Weiß", "Dunkel"]
 
 
 def default_badge(name="Neues Bild-Ribbon"):
@@ -50,6 +53,7 @@ def default_badge(name="Neues Bild-Ribbon"):
         "wreath_metal": "Gold",
         "wreath_size": 1.0,
         "wreath_y": 0,
+        "wreath_style": "Eichenlaub – Schwingen",
         # Sterne
         "stars": 0,
         "star_layout": "Reihe",
@@ -60,6 +64,7 @@ def default_badge(name="Neues Bild-Ribbon"):
         "star_avoid": True,
         # Symbol
         "symbol": "Keins",
+        "symbol_crossed": False,
         "symbol_file": "",
         "symbol_tint": "Original",
         "symbol_size": 1.0,
@@ -70,6 +75,7 @@ def default_badge(name="Neues Bild-Ribbon"):
         "text_color": "#d4af37",
         "text_size": 1.0,
         "text_pos": "Mitte",
+        "text_plate": "Keine",
         # Stoff
         "fabric": 0.7,
         "texture": "Seide",
@@ -190,13 +196,20 @@ def _draw_star(img, cx, cy, r, metal, k):
     _metal_shape(img, shape, (cx - r, cy - r, cx + r, cy + r), metal, k, det)
 
 
-def _leaf_poly(bx, by, length, width, angle, lobes=4):
+def _leaf_poly(bx, by, length, width, angle, lobes=4, kind="oak"):
     left, right = [], []
     n = 48
     for i in range(n + 1):
         u = i / n
-        base = math.sin(math.pi * min(u * 1.05, 1.0)) ** 0.85
-        lobe = 0.62 + 0.38 * abs(math.sin(lobes * math.pi * u + 0.4))
+        if kind == "oak":
+            base = math.sin(math.pi * min(u * 1.05, 1.0)) ** 0.85
+            lobe = 0.62 + 0.38 * abs(math.sin(lobes * math.pi * u + 0.4))
+        elif kind == "laurel":
+            base = math.sin(math.pi * u) ** 0.75 * (1.0 - 0.25 * u)
+            lobe = 1.0
+        else:  # palm: schmal und lang
+            base = math.sin(math.pi * u) ** 0.5 * (1.0 - 0.55 * u)
+            lobe = 1.0
         hw = width / 2 * base * lobe
         left.append((u * length, -hw))
         right.append((u * length, hw))
@@ -206,8 +219,8 @@ def _leaf_poly(bx, by, length, width, angle, lobes=4):
     return [(bx + x * ca - y * sa, by + x * sa + y * ca) for x, y in pts]
 
 
-def _draw_leaf(img, bx, by, length, width, angle, metal, k):
-    poly = _leaf_poly(bx, by, length, width, angle)
+def _draw_leaf(img, bx, by, length, width, angle, metal, k, kind="oak"):
+    poly = _leaf_poly(bx, by, length, width, angle, kind=kind)
     xs, ys = [p[0] for p in poly], [p[1] for p in poly]
     a = math.radians(angle)
     tip = (bx + length * 0.9 * math.cos(a), by + length * 0.9 * math.sin(a))
@@ -217,7 +230,9 @@ def _draw_leaf(img, bx, by, length, width, angle, metal, k):
 
     def det(d, ox, oy, edge):
         d.line([(bx + ox, by + oy), (tip[0] + ox, tip[1] + oy)], fill=edge + (200,),
-               width=max(int(k * 0.8), 1))
+               width=max(int(k * (0.8 if kind != "palm" else 0.5)), 1))
+        if kind != "oak":
+            return
         for j in range(1, 4):
             u = j / 4.2
             px, py = bx + length * u * math.cos(a), by + length * u * math.sin(a)
@@ -230,28 +245,52 @@ def _draw_leaf(img, bx, by, length, width, angle, metal, k):
     _metal_shape(img, shape, (min(xs), min(ys), max(xs), max(ys)), metal, k, det, shadow=True)
 
 
-def _draw_wreath(img, cx, base_y, size, metal, k):
-    """Zwei Eichenlaubzweige, unten mit Schleife gebunden, nach außen oben (wie in den Entwürfen)."""
-    u = k * size
-    leaf_l, leaf_w = 33 * u, 16 * u
-    for side in (-1, 1):
-        pts = []
-        steps = 8
+WREATH_STYLES = ["Eichenlaub – Schwingen", "Eichenlaub – Rund", "Lorbeer – Schwingen", "Lorbeer – Rund",
+                 "Palmzweige"]
+
+
+def _wreath_path(style, side, cx, base_y, u, steps):
+    pts = []
+    if "Rund" in style:
+        cy0, rx, ry = base_y - 52 * u, 74 * u, 54 * u
+        a0, a1 = (100, 248) if side < 0 else (80, -68)
+        for i in range(steps + 1):
+            a = math.radians(a0 + (a1 - a0) * i / steps)
+            pts.append((cx + rx * math.cos(a), cy0 + ry * math.sin(a)))
+    else:
         for i in range(steps + 1):
             t = i / steps
             pts.append((cx + side * (14 + 108 * t ** 0.7) * u, base_y - (86 * t ** 1.35) * u))
+    return pts
+
+
+def _draw_wreath(img, cx, base_y, size, metal, k, style="Eichenlaub – Schwingen"):
+    """Zwei Zweige, unten mit Schleife gebunden. Form und Blattart je nach Stil."""
+    u = k * size
+    if style.startswith("Lorbeer"):
+        kind, steps, leaf_l, leaf_w, spread = "laurel", 10, 26 * u, 9.5 * u, 38
+    elif style.startswith("Palm"):
+        kind, steps, leaf_l, leaf_w, spread = "palm", 16, 25 * u, 5.5 * u, 58
+    else:
+        kind, steps, leaf_l, leaf_w, spread = "oak", 8, 33 * u, 16 * u, 42
+    if "Rund" in style:
+        leaf_l, leaf_w = leaf_l * 0.82, leaf_w * 0.82
+    for side in (-1, 1):
+        pts = _wreath_path(style, side, cx, base_y, u, steps)
         ImageDraw.Draw(img).line(pts, fill=METALS[metal][3] + (255,), width=max(int(3 * u), 1),
                                  joint="curve")
-        # Blätter: von der Spitze nach unten zeichnen, damit untere Blätter oben liegen
         for i in range(steps, 0, -1):
             x, y = pts[i]
             px, py = pts[i - 1]
             ang = math.degrees(math.atan2(y - py, x - px))
-            sc = 1.0 - 0.2 * (i / steps)
+            sc = 1.0 - 0.25 * (i / steps)
+            if kind == "palm":
+                sc = 0.55 + 0.45 * math.sin(math.pi * min(1.0, (i + 2) / (steps + 2)))
             if i == steps:
-                _draw_leaf(img, x, y, leaf_l * 0.95, leaf_w * 0.95, ang, metal, k)
-            _draw_leaf(img, (x + px) / 2, (y + py) / 2, leaf_l * sc, leaf_w * sc, ang - side * 42, metal, k)
-            _draw_leaf(img, (x + px) / 2, (y + py) / 2, leaf_l * sc, leaf_w * sc, ang + side * 42, metal, k)
+                _draw_leaf(img, x, y, leaf_l * 0.9, leaf_w * 0.9, ang, metal, k, kind)
+            mx, my = (x + px) / 2, (y + py) / 2
+            _draw_leaf(img, mx, my, leaf_l * sc, leaf_w * sc, ang - side * spread, metal, k, kind)
+            _draw_leaf(img, mx, my, leaf_l * sc, leaf_w * sc, ang + side * spread, metal, k, kind)
     _draw_bow(img, cx, base_y, u, metal, k)
 
 
@@ -370,7 +409,81 @@ def _draw_custom(img, path, cx, cy, size, tint, k):
     img.alpha_composite(canvas, (int(cx - canvas.width / 2), int(cy - canvas.height / 2)))
 
 
-def _draw_text(img, text, pos, color, size, k, W, H, inner):
+TEXT_PLATES = ["Keine", "Metallplatte Gold", "Metallplatte Silber", "Messing dunkel", "Schwarz mit Goldrand",
+               "Schriftband Gold", "Schriftband Silber"]
+
+
+def _rrect(d, box, r, **kw):
+    try:
+        d.rounded_rectangle(box, radius=r, **kw)
+    except AttributeError:
+        d.rectangle(box, **kw)
+
+
+def _draw_plate(img, box, plate, k):
+    """Edler Hintergrund für Text. Gibt (Textfarbe, graviert?) zurück."""
+    x0, y0, x1, y1 = box
+    h = y1 - y0
+    if plate.startswith("Schriftband"):
+        metal = "Silber" if "Silber" in plate else "Gold"
+        fold = h * 0.55
+        dark = METALS[metal][2]
+        edge = METALS[metal][3]
+        d = ImageDraw.Draw(img)
+        # Bandenden hinter der Mitte, etwas tiefer, mit Kerbe
+        for sx, xe in ((-1, x0), (1, x1)):
+            outer = xe + sx * fold * 1.6
+            pts = [(xe, y0 + h * 0.25), (outer, y0 + h * 0.25), (outer - sx * fold * 0.45, y0 + h * 0.75),
+                   (outer, y1 + h * 0.25), (xe, y1 + h * 0.25)]
+            d.polygon(pts, fill=dark + (255,), outline=edge + (255,))
+            d.polygon([(xe, y1), (xe - sx * fold * 0.5, y1 + h * 0.25), (xe, y1 + h * 0.25)],
+                      fill=tuple(max(c - 40, 0) for c in dark) + (255,))
+
+        def shape(dd, ox, oy):
+            dd.rectangle([x0 + ox, y0 + oy, x1 + ox, y1 + oy], fill=255)
+
+        _metal_shape(img, shape, box, metal, k)
+        return METALS[metal][3], True
+    if plate == "Schwarz mit Goldrand":
+        def shape(dd, ox, oy):
+            _rrect(dd, [x0 + ox, y0 + oy, x1 + ox, y1 + oy], h * 0.18, fill=255)
+        _metal_shape(img, shape, box, "Gold", k)
+        d = ImageDraw.Draw(img)
+        bw = max(h * 0.09, k)
+        _rrect(d, [x0 + bw, y0 + bw, x1 - bw, y1 - bw], h * 0.12, fill=(16, 16, 18, 255))
+        g = Image.linear_gradient("L").resize((int(x1 - x0), int(h))).point(lambda v: int(max(0, 110 - v) * 0.35))
+        img.paste((255, 255, 255, 255), (int(x0), int(y0)), Image.composite(g, Image.new("L", g.size, 0),
+                  _plate_mask(g.size, bw, h)))
+        return None, False
+    metal = {"Metallplatte Gold": "Gold", "Metallplatte Silber": "Silber", "Messing dunkel": "Bronze"}.get(plate)
+    if not metal:
+        return None, False
+
+    def shape(dd, ox, oy):
+        _rrect(dd, [x0 + ox, y0 + oy, x1 + ox, y1 + oy], h * 0.18, fill=255)
+
+    def det(dd, ox, oy, edge):
+        inset = h * 0.11
+        _rrect(dd, [x0 + inset + ox, y0 + inset + oy, x1 - inset + ox, y1 - inset + oy], h * 0.12,
+               outline=edge + (150,), width=max(int(k * 0.7), 1))
+        rr = h * 0.07
+        for xx in (x0 + h * 0.28, x1 - h * 0.28):
+            cy = (y0 + y1) / 2
+            dd.ellipse([xx - rr + ox, cy - rr + oy, xx + rr + ox, cy + rr + oy], fill=edge + (190,))
+            dd.ellipse([xx - rr * 0.5 + ox, cy - rr * 0.6 + oy, xx + rr * 0.2 + ox, cy - rr * 0.1 + oy],
+                       fill=(255, 255, 255, 120))
+
+    _metal_shape(img, shape, box, metal, k, det)
+    return METALS[metal][3], True
+
+
+def _plate_mask(size, bw, h):
+    m = Image.new("L", size, 0)
+    _rrect(ImageDraw.Draw(m), [bw, bw, size[0] - bw, size[1] - bw], h * 0.12, fill=255)
+    return m
+
+
+def _draw_text(img, text, pos, color, size, k, W, H, inner, plate="Keine"):
     if not text:
         return
     col = _hex(color)
@@ -379,21 +492,33 @@ def _draw_text(img, text, pos, color, size, k, W, H, inner):
     d = ImageDraw.Draw(img)
 
     def put(t, cx, cy):
-        bb = d.textbbox((0, 0), t, font=font, anchor="mm")
-        for dx, dy, f in ((k, k * 1.3, (0, 0, 0, 150)),):
-            d.text((cx + dx, cy + dy), t, font=font, fill=f, anchor="mm")
-        d.text((cx, cy), t, font=font, fill=col + (255,), anchor="mm",
-               stroke_width=max(int(k * 0.9), 1), stroke_fill=tuple(max(c - 110, 0) for c in col) + (255,))
-        return bb
+        bb = d.textbbox((cx, cy), t, font=font, anchor="mm")
+        tcol, engraved = col, False
+        if plate != "Keine":
+            ph = (bb[3] - bb[1]) * 1.9
+            pw = (bb[2] - bb[0]) + ph * (1.3 if plate.startswith("Schriftband") else 1.0)
+            box = (cx - pw / 2, cy - ph / 2, cx + pw / 2, cy + ph / 2)
+            c2, engraved = _draw_plate(img, box, plate, k)
+            if c2 is not None:
+                tcol = c2
+        dd = ImageDraw.Draw(img)
+        if engraved:
+            # Gravur: dunkle Schrift mit heller Kante unten
+            dd.text((cx, cy + k * 0.9), t, font=font, fill=(255, 255, 255, 150), anchor="mm")
+            dd.text((cx, cy), t, font=font, fill=tuple(tcol) + (255,), anchor="mm")
+            return
+        dd.text((cx + k, cy + k * 1.3), t, font=font, fill=(0, 0, 0, 150), anchor="mm")
+        dd.text((cx, cy), t, font=font, fill=tuple(tcol) + (255,), anchor="mm",
+                stroke_width=max(int(k * 0.9), 1), stroke_fill=tuple(max(c - 110, 0) for c in tcol) + (255,))
 
     x0, x1 = inner
     if pos == "Links und rechts":
         put(text, x0 + (x1 - x0) * 0.2, H / 2)
         put(text, x0 + (x1 - x0) * 0.8, H / 2)
     elif pos == "Unten":
-        put(text, W / 2, H * 0.80)
+        put(text, W / 2, H * 0.82)
     elif pos == "Oben":
-        put(text, W / 2, H * 0.22)
+        put(text, W / 2, H * 0.2)
     else:
         put(text, W / 2, H / 2)
 
@@ -571,7 +696,7 @@ def _fabric(img, strength, k, style="Seide"):
 
 
 # --------------------------------------------------------------- Haupt
-def _star_positions(layout, n, r, oy, scx2, x0, x1, H):
+def _star_positions(layout, n, r, oy, scx2, x0, x1, H, below=None):
     pts = []
     if layout == "Reihe":
         gap = r * 2.3
@@ -601,7 +726,8 @@ def _star_positions(layout, n, r, oy, scx2, x0, x1, H):
             pts.append((scx2 + R * math.cos(a), H / 2 + oy + R * math.sin(a)))
     elif layout == "Unter dem Kranz":
         gap = r * 2.4
-        pts = [(scx2 + (i - (n - 1) / 2) * gap, H * 0.86 + oy) for i in range(n)]
+        y = H * 0.86 if below is None else max(below + r * 1.05, H - r * 1.15)
+        pts = [(scx2 + (i - (n - 1) / 2) * gap, y + oy) for i in range(n)]
     return pts
 
 
@@ -620,15 +746,18 @@ def _overlap(pts, r, wmask):
     return hits / max(total, 1)
 
 
-def _fit_stars(layout, n, r, oy, scx2, x0, x1, H, k, wmask, auto=True):
-    pts = _star_positions(layout, n, r, oy, scx2, x0, x1, H)
+def _fit_stars(layout, n, r, oy, scx2, x0, x1, H, k, wmask, auto=True, below=None):
+    if layout == "Unter dem Kranz" and below is not None:
+        r = min(r, max((H - below) / 2.3, 6 * k))
+    pts = _star_positions(layout, n, r, oy, scx2, x0, x1, H, below)
     if not auto or wmask is None or _overlap(pts, r, wmask) < 0.01:
         return pts, r
     best = (_overlap(pts, r, wmask), pts, r)
     for f in (0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55):
-        for dy in (0, -4, -8, -12, -16, 4, 8):
+        dys = (0, 2, 4) if layout == "Unter dem Kranz" else (0, -4, -8, -12, -16, 4, 8)
+        for dy in dys:
             rr = r * f
-            p = _star_positions(layout, n, rr, oy + dy * k, scx2, x0, x1, H)
+            p = _star_positions(layout, n, rr, oy + dy * k, scx2, x0, x1, H, below)
             ov = _overlap(p, rr, wmask)
             if ov < 0.01:
                 return p, rr
@@ -651,10 +780,16 @@ def render_badge(item, scale=1, base_dir=""):
     wreath = item.get("wreath", False)
     wsize = float(item.get("wreath_size", 1.0))
     wmask = None
+    under = wreath and int(item.get("stars", 0)) > 0 and item.get("star_layout") == "Unter dem Kranz"
+    wbase = H * 0.78 + float(item.get("wreath_y", 0)) * k
+    if under:  # Platz für die Sterne unter der Schleife schaffen
+        wbase -= 22 * k
+        wsize *= 0.78 if "Rund" in item.get("wreath_style", "") else 0.88
+    bow_bottom = wbase + 13 * k * wsize
     if wreath:
         layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        _draw_wreath(layer, cx, H * 0.78 + float(item.get("wreath_y", 0)) * k, wsize,
-                     item.get("wreath_metal", "Gold"), k)
+        _draw_wreath(layer, cx, wbase, wsize, item.get("wreath_metal", "Gold"), k,
+                     item.get("wreath_style", "Eichenlaub – Schwingen"))
         img.alpha_composite(layer)
         # Belegte Fläche des Kranzes (etwas Abstand), damit Sterne ihm ausweichen
         wmask = layer.getchannel("A").point(lambda v: 255 if v > 60 else 0)
@@ -671,6 +806,10 @@ def render_badge(item, scale=1, base_dir=""):
         _draw_star(img, scx, sy, 30 * k * ssize, item.get("star_metal", "Gold"), k)
     elif sym == "Eichenlaub-Zweig":
         _draw_oak_cluster(img, scx, sy, ssize, item.get("wreath_metal", "Gold"), k)
+    elif sym in WEAPON_SYMBOLS:
+        tint = item.get("symbol_tint", "Original")
+        metal = tint if tint in METALS else {"Dunkel": "Bronze"}.get(tint, item.get("wreath_metal", "Gold"))
+        draw_weapon(img, sym, scx, sy, ssize, metal, k, bool(item.get("symbol_crossed", False)), _metal_shape)
     elif sym == "Eigenes Bild":
         path = item.get("symbol_file", "")
         if path and not os.path.isabs(path):
@@ -686,12 +825,12 @@ def render_badge(item, scale=1, base_dir=""):
         scx2 = cx + float(item.get("star_x", 0)) * k
         layout = item.get("star_layout", "Reihe")
         pts, r = _fit_stars(layout, n, r, oy, scx2, x0, x1, H, k, wmask,
-                            auto=item.get("star_avoid", True))
+                            auto=item.get("star_avoid", True), below=bow_bottom if wreath else None)
         for x, y in pts:
             _draw_star(img, x, y, r, metal, k)
 
     _draw_text(img, item.get("text", ""), item.get("text_pos", "Mitte"), item.get("text_color", "#d4af37"),
-               float(item.get("text_size", 1.0)), k, W, H, (x0, x1))
+               float(item.get("text_size", 1.0)), k, W, H, (x0, x1), item.get("text_plate", "Keine"))
 
     img = _fabric(img, float(item.get("fabric", 0.7)), k, item.get("texture", "Seide"))
     return img.resize((W // SS, H // SS), Image.LANCZOS)
@@ -722,7 +861,7 @@ def presets():
     san = dict(bg_stripes=[{"color": "#f4f4f4", "width": 1}], edge_color="#2e6b3a", wreath=True,
                symbol="Rotes Kreuz", symbol_y=-14, symbol_size=0.9)
     out["Kampfsanitäter"] = _b(name="Kampfsanitäter", **san)
-    san.update(wreath_y=-14, symbol_y=-34, wreath_size=0.85, symbol_size=0.8)
+    san.update(symbol_y=-26, symbol_size=0.8)
     out["Kampfsanitäter 1 Stern"] = _b(name="Kampfsanitäter 1 Stern", stars=1, star_layout="Unter dem Kranz",
                                        star_size=0.7, **san)
     out["Kampfsanitäter 2 Sterne"] = _b(name="Kampfsanitäter 2 Sterne", stars=2, star_layout="Unter dem Kranz",
@@ -742,6 +881,36 @@ def presets():
                                        bg_effect="Strahlen", bg_vignette=0.6, edge_black=True, edge_gold=True,
                                        gold_bars=True, wreath=True, stars=6, star_layout="Links und rechts",
                                        star_metal="Weiß")
+    # Waffengattungen
+    olive = [{"color": "#3b4a24", "width": 30}, {"color": "#d4af37", "width": 4}, {"color": "#1d2612", "width": 32}]
+    navy = [{"color": "#0b1f44", "width": 34}, {"color": "#c0c0c0", "width": 4}, {"color": "#122d5c", "width": 24}]
+    red = [{"color": "#5a0f14", "width": 36}, {"color": "#d4af37", "width": 4}, {"color": "#7a1820", "width": 20}]
+    out["Infanterie (gekreuzte Gewehre)"] = _b(bg_mirror=True, name="Infanterie", bg_stripes=olive, symbol="Schütze (Gewehr)",
+                                               symbol_crossed=True, symbol_tint="Gold", edge_color="#1d2612")
+    out["Scharfschütze"] = _b(bg_mirror=True, name="Scharfschütze", bg_stripes=olive, symbol="Scharfschütze", symbol_tint="Silber", symbol_size=0.85,
+                              symbol_y=-6, wreath=True, wreath_style="Lorbeer – Schwingen", wreath_metal="Silber",
+                              edge_color="#1d2612")
+    out["Panzerabwehr"] = _b(bg_mirror=True, name="Panzerabwehr", bg_stripes=red, symbol="Panzerabwehr (RPG)", symbol_crossed=True,
+                             symbol_tint="Gold", edge_color="#2a0507")
+    out["Panzerbesatzung"] = _b(bg_mirror=True, name="Panzerbesatzung", bg_stripes=[{"color": "#111111", "width": 40},
+                                {"color": "#f2a0c0", "width": 6}, {"color": "#1c1c1c", "width": 14}],
+                                symbol="Panzer", symbol_tint="Silber", symbol_y=-10, symbol_size=0.7, wreath=True,
+                                wreath_style="Eichenlaub – Rund", wreath_metal="Silber", edge_color="#000000")
+    out["Pilot (Jet)"] = _b(bg_mirror=True, name="Pilot", bg_stripes=navy, symbol="Flugzeug / Jet", symbol_tint="Gold",
+                            symbol_y=-10, symbol_size=0.85, wreath=True, wreath_style="Lorbeer – Rund", edge_color="#0b1f44")
+    out["Hubschrauberpilot"] = _b(bg_mirror=True, name="Hubschrauberpilot", bg_stripes=navy, symbol="Hubschrauber",
+                                  symbol_tint="Gold", symbol_y=-10, wreath=True, wreath_style="Palmzweige",
+                                  edge_color="#0b1f44")
+    out["Pionier"] = _b(bg_mirror=True, name="Pionier", bg_stripes=[{"color": "#2d2d2d", "width": 30}, {"color": "#000000", "width": 6},
+                        {"color": "#3d3d3d", "width": 28}], symbol="Pionier", symbol_tint="Gold", edge_color="#000000")
+    out["Fallschirmjäger"] = _b(bg_mirror=True, name="Fallschirmjäger", bg_stripes=[{"color": "#6b1d1d", "width": 30},
+                                {"color": "#3b4a24", "width": 34}], symbol="Fallschirmjäger", symbol_tint="Silber",
+                                symbol_y=-4, wreath=True, wreath_style="Eichenlaub – Schwingen",
+                                wreath_metal="Gold", edge_color="#1d2612")
+    out["Teamkill mit Plakette"] = _b(name="Teamkill", bg_stripes=[{"color": "#5b2a86", "width": 1}],
+                                      edge_color="#ffffff", edge_width=5, edge_black=False, symbol="Fadenkreuz",
+                                      symbol_tint="Silber", symbol_size=0.8, symbol_y=-14, text="TEAMKILL",
+                                      text_pos="Unten", text_size=0.8, text_plate="Metallplatte Silber")
     return out
 
 
