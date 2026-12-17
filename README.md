@@ -1,10 +1,24 @@
-# Ribbon Designer – Ribbons für den Clan
+# ★ Ribbon Designer
 
-*Erstellt für die [EUDEF](https://portal.eudef.eu/).*
+> **Ursprünglich entwickelt für die [EUDEF](https://portal.eudef.eu/)** – schau vorbei auf
+> **[portal.eudef.eu](https://portal.eudef.eu/)**!
 
-Windows-Programm zum Gestalten von Clan-Ribbons, Export als PNG für die Website.
+Windows-Programm zum Gestalten von Ordensbändern und Bild-Ribbons für Clans, Einheiten und Communities
+(z. B. Arma 3) – mit Kränzen, Sternen, Waffengattungs-Symbolen, Metallplaketten und Stoff-Texturen.
+Export als PNG für Website, Forum oder Discord.
+
+**[⬇ Neueste Version herunterladen (RibbonDesigner.exe)](../../releases/latest/download/RibbonDesigner.exe)**
+– keine Installation nötig. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
+
+![Ribbon Designer](docs/screenshot.png)
+
+![Beispiele](docs/beispiele.png)
 
 ## Starten
+**Am einfachsten:** `RibbonDesigner.exe` aus den [Releases](../../releases/latest) herunterladen und doppelklicken.
+Beim ersten Start kann Windows SmartScreen warnen: „Weitere Informationen“ → „Trotzdem ausführen“.
+
+**Aus dem Quellcode:**
 1. Python 3 für Windows installieren: https://www.python.org/downloads/
    (beim Installieren den Haken **„Add python.exe to PATH“** setzen)
 2. `start.bat` doppelklicken. Beim ersten Start werden Pillow und sv-ttk (modernes Design) automatisch installiert.
@@ -54,7 +68,9 @@ Doppelklick = Farbe. Dazu Schnellfarben, „＋ Links/Rechts“, „Gleich breit
 Menü „Vorlagen“:
 - *Bild-Ribbons (bearbeitbar)*: Kampagne, Teamkill, Stunden 100–2000, Kampfsanitäter (0/1/2 Sterne),
   Hervorragende Dienste, Ausbilder Stufe 1–5, ein pompöser Leerrahmen
-- *Fertige Entwürfe (Bilder)*: alle Stoff-Ribbons aus dem bisherigen Chat
+- *Bild-Ribbons (bearbeitbar)* außerdem: Waffengattungen (Infanterie, Scharfschütze, Panzerabwehr,
+  Panzerbesatzung, Pilot, Hubschrauberpilot, Pionier, Fallschirmjäger) und Totenkopf-Varianten
+- *Fertige Entwürfe (Bilder)*: 67 fertige Ribbons der EUDEF in Stoff-Optik
 - *Ordensbänder*: vier Beispiel-Bandschnallen
 
 ## Leiste und Export
@@ -62,3 +78,8 @@ Menü „Vorlagen“:
 - Alle Arten lassen sich in einer Leiste mischen
 - Export: aktueller Eintrag, alle einzeln, ganze Leiste (PNG, transparenter Hintergrund)
 - Projekt speichern/öffnen als `.ribbons.json`
+
+---
+
+**Ribbon Designer – ursprünglich entwickelt für die [EUDEF](https://portal.eudef.eu/).**
+Wenn dir das Tool gefällt, besuche die EUDEF auf [portal.eudef.eu](https://portal.eudef.eu/).

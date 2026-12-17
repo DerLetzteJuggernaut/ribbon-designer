@@ -3,6 +3,13 @@
 Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröffentlicht sie unter
 [Releases](../../releases). Die Build-Nummer entspricht dem Release `build-N`.
 
+## Build 12 – 17.12.2026
+- **Ursprünglich entwickelt für die [EUDEF](https://portal.eudef.eu/)**: goldener Hinweis mit Link oben im
+  Programm, Hinweis unten rechts, Fenstertitel, neues Fenster „Über Ribbon Designer“ mit Knopf zum
+  EUDEF-Portal, Hinweis in jedem Release-Text und in den PNG-Metadaten
+- README als öffentliche Projektseite mit Download-Link, Screenshot und Beispielen
+- Build-Nummer wird im Über-Fenster angezeigt
+
 ## Build 11 – 17.12.2026
 - Symbol-Reiter: neue Auswahl „Anordnung“ – Einzeln, Gekreuzt oder Paar nebeneinander (wie bei Logistik);
   Waffen im Paar zeigen mit den Mündungen leicht nach oben außen

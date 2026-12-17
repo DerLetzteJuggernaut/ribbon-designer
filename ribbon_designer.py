@@ -31,6 +31,11 @@ except ImportError:  # läuft auch ohne, dann im Standard-Design
 APP_TITLE = "Ribbon Designer"
 CLAN_NAME = "EUDEF"
 CLAN_URL = "https://portal.eudef.eu/"
+CREDIT = f"Ursprünglich entwickelt für die {CLAN_NAME}"
+try:  # beim GitHub-Build erzeugt
+    from build_info import BUILD
+except ImportError:
+    BUILD = "dev"
 APP_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE_DIR = os.path.join(APP_DIR, "vorlagen")
 SETTINGS = os.path.join(os.path.expanduser("~"), ".ribbon_designer.json")
@@ -66,7 +71,7 @@ def save_png(img, path):
     """PNG speichern, mit Hinweis auf das Programm in den Metadaten."""
     from PIL import PngImagePlugin
     info = PngImagePlugin.PngInfo()
-    info.add_text("Software", f"{APP_TITLE} – erstellt für die {CLAN_NAME} ({CLAN_URL})")
+    info.add_text("Software", f"{APP_TITLE} – {CREDIT} ({CLAN_URL})")
     img.save(path, pnginfo=info)
 
 
@@ -682,7 +687,7 @@ class ImageEditor(ttk.Frame):
 class RibbonDesigner(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(f"{APP_TITLE} – erstellt für die {CLAN_NAME}")
+        self.title(f"{APP_TITLE} – {CREDIT}")
         self.geometry("1440x900")
         self.minsize(1100, 720)
         self.settings = self._load_settings()
@@ -770,12 +775,15 @@ class RibbonDesigner(tk.Tk):
         head = ttk.Frame(self, padding=(16, 12, 16, 8))
         head.pack(fill="x")
         ttk.Label(head, text="★  Ribbon Designer", style="Title.TLabel").pack(side="left")
-        ttk.Label(head, text="   Ordensbänder und Bild-Ribbons für die", style="Sub.TLabel").pack(side="left")
-        link = ttk.Label(head, text=f" {CLAN_NAME}  ↗", style="Link.TLabel", cursor="hand2")
-        link.pack(side="left")
-        link.bind("<Button-1>", lambda e: webbrowser.open(CLAN_URL))
+        ttk.Label(head, text="   Ordensbänder und Bild-Ribbons für Clans und Einheiten",
+                  style="Sub.TLabel").pack(side="left")
         self.theme_btn = ttk.Button(head, text="☀  Hell" if self.dark else "☾  Dunkel", command=self.toggle_theme)
         self.theme_btn.pack(side="right")
+        # Hinweis auf die EUDEF – gut sichtbar, anklickbar
+        badge = tk.Label(head, text=f"  ★  {CREDIT}  ·  portal.eudef.eu  ↗  ", cursor="hand2",
+                         font=(FONT, 10, "bold"), fg="#1b1b1b", bg="#d4af37", padx=6, pady=4)
+        badge.pack(side="right", padx=(0, 14))
+        badge.bind("<Button-1>", lambda e: webbrowser.open(CLAN_URL))
 
         bar = ttk.Frame(self, padding=(16, 0, 16, 8))
         bar.pack(fill="x")
@@ -817,7 +825,8 @@ class RibbonDesigner(tk.Tk):
         mp.add_command(label="Rückgängig", command=self.undo, accelerator="Strg+Z")
         mp.add_command(label="Wiederholen", command=self.redo, accelerator="Strg+Y")
         mp.add_separator()
-        mp.add_command(label=f"Über / {CLAN_NAME}-Portal öffnen", command=lambda: webbrowser.open(CLAN_URL))
+        mp.add_command(label=f"{CLAN_NAME}-Portal öffnen", command=lambda: webbrowser.open(CLAN_URL))
+        mp.add_command(label="Über Ribbon Designer …", command=self.about)
         mb.pack(side="left")
 
         acc = "Accent.TButton" if sv_ttk else "TButton"
@@ -908,8 +917,14 @@ class RibbonDesigner(tk.Tk):
             "bild": ImageEditor(self.edit_box, self.changed),
         }
 
-        self.status = ttk.Label(self, text="", style="Hint.TLabel", padding=(16, 4))
-        self.status.pack(fill="x", side="bottom")
+        foot = ttk.Frame(self)
+        foot.pack(fill="x", side="bottom", before=body)
+        credit = ttk.Label(foot, text=f"{CREDIT}  ·  {CLAN_URL}", style="Link.TLabel", cursor="hand2",
+                           padding=(16, 4))
+        credit.pack(side="right")
+        credit.bind("<Button-1>", lambda e: webbrowser.open(CLAN_URL))
+        self.status = ttk.Label(foot, text="", style="Hint.TLabel", padding=(16, 4))
+        self.status.pack(side="left", fill="x", expand=True)
 
     # ------------------------------------------------------ Liste
     def _thumb(self, it):
@@ -1058,8 +1073,34 @@ class RibbonDesigner(tk.Tk):
             self._undo.append(self._last_state)
             self._restore(self._redo.pop())
 
+    def about(self):
+        win = tk.Toplevel(self)
+        win.title("Über Ribbon Designer")
+        win.resizable(False, False)
+        win.transient(self)
+        fr = ttk.Frame(win, padding=24)
+        fr.pack(fill="both", expand=True)
+        img = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+        B._draw_star(img, 48, 50, 42, "Gold", 2)
+        win._ico = ImageTk.PhotoImage(img)
+        ttk.Label(fr, image=win._ico).grid(row=0, column=0, rowspan=4, padx=(0, 20), sticky="n")
+        ttk.Label(fr, text=APP_TITLE, style="Title.TLabel").grid(row=0, column=1, sticky="w")
+        ttk.Label(fr, text=f"Build {BUILD}", style="Hint.TLabel").grid(row=1, column=1, sticky="w")
+        ttk.Label(fr, text=f"{CREDIT}.\nOrdensbänder und Bild-Ribbons gestalten und als PNG für die "
+                           f"Website exportieren.", justify="left").grid(row=2, column=1, sticky="w", pady=(12, 12))
+        btns = ttk.Frame(fr)
+        btns.grid(row=3, column=1, sticky="w")
+        ttk.Button(btns, text=f"{CLAN_NAME}-Portal besuchen", style="Accent.TButton" if sv_ttk else "TButton",
+                   command=lambda: webbrowser.open(CLAN_URL)).pack(side="left")
+        ttk.Button(btns, text="Schließen", command=win.destroy).pack(side="left", padx=8)
+        win.update_idletasks()
+        x = self.winfo_rootx() + (self.winfo_width() - win.winfo_width()) // 2
+        y = self.winfo_rooty() + (self.winfo_height() - win.winfo_height()) // 3
+        win.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+        win.grab_set()
+
     def _update_title(self):
-        self.title(("● " if self.dirty else "") + f"{APP_TITLE} – erstellt für die {CLAN_NAME}")
+        self.title(("● " if self.dirty else "") + f"{APP_TITLE} – {CREDIT}")
 
     def on_close(self):
         if self.dirty:

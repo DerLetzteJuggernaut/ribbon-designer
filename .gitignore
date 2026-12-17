@@ -4,3 +4,4 @@ dist/
 *.spec
 fehler.txt
 notes.md
+build_info.py

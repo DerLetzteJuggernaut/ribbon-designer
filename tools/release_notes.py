@@ -6,6 +6,6 @@ n = sys.argv[1]
 text = open("CHANGELOG.md", encoding="utf-8").read()
 m = re.search(r"^## Build " + re.escape(n) + r"\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
 notes = m.group(1).strip() if m else "Neuer Build."
-notes += ("\n\n---\nFertige Windows-EXE: herunterladen und doppelklicken, keine Installation nötig. "
+notes += ("\n\n---\n**Ursprünglich entwickelt für die [EUDEF](https://portal.eudef.eu/).**\n\nFertige Windows-EXE: herunterladen und doppelklicken, keine Installation nötig. "
           "Beim ersten Start kann Windows SmartScreen warnen: „Weitere Informationen“ → „Trotzdem ausführen“.\n")
 open("notes.md", "w", encoding="utf-8").write(notes)
