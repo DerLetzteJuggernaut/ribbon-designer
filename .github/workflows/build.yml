@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -23,3 +26,13 @@ jobs:
         with:
           name: RibbonDesigner-exe
           path: dist/RibbonDesigner.exe
+      - name: Als Release veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Ribbon Designer (Build ${{ github.run_number }})
+          body: |
+            Fertige Windows-EXE. Herunterladen und doppelklicken, keine Installation nötig.
+            Beim ersten Start kann Windows SmartScreen warnen: „Weitere Informationen“ → „Trotzdem ausführen“.
+          files: dist/RibbonDesigner.exe
+          make_latest: true
