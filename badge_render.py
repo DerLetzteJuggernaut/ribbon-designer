@@ -11,7 +11,7 @@ import os
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops, ImageOps
 
-from symbols import ARRANGEMENTS, WEAPON_SYMBOLS, draw_weapon
+from symbols import ARRANGEMENTS, WEAPON_SYMBOLS, draw_weapon, paste_clipped
 
 BASE_W, BASE_H = 440, 152
 SS = 2  # Supersampling
@@ -47,6 +47,8 @@ def upgrade(item):
     if "symbol_crossed" in item:
         if item.pop("symbol_crossed") and item.get("symbol_arrangement", "Einzeln") == "Einzeln":
             item["symbol_arrangement"] = "Gekreuzt"
+    item["extra_symbols"] = [{**default_extra(i), **ex} for i, ex in enumerate(item.get("extra_symbols") or [])
+                             if isinstance(ex, dict)]
     return item
 
 
@@ -93,6 +95,7 @@ def default_badge(name="Neues Bild-Ribbon"):
         "symbol_y": 0,
         "symbol_x": 0,
         "symbol_rot": 0,
+        "extra_symbols": [],      # weitere Symbole, siehe default_extra()
         # Text
         "text": "",
         "text_color": "#d4af37",
@@ -171,13 +174,7 @@ def _metal_shape(img, draw_fn, bbox, metal, k, details=None, shadow=True):
         oa = ImageChops.multiply(overlay.getchannel("A"), grown)
         overlay.putalpha(oa)
         patch.alpha_composite(overlay)
-    img.alpha_composite(patch, (x0, y0)) if x0 >= 0 and y0 >= 0 else _composite_clip(img, patch, x0, y0)
-
-
-def _composite_clip(img, patch, x0, y0):
-    cx, cy = max(0, -x0), max(0, -y0)
-    patch = patch.crop((cx, cy, patch.width, patch.height))
-    img.alpha_composite(patch, (max(x0, 0), max(y0, 0)))
+    paste_clipped(img, patch, x0, y0)
 
 
 def _star_pts(cx, cy, r, rot=-90):
@@ -400,12 +397,38 @@ def _tint(im, tint):
     return col
 
 
-def _draw_custom(img, path, cx, cy, size, tint, k):
-    if not path or not os.path.exists(path):
-        return
+def open_image(path):
+    """Bild aus Datei oder eingebettet („data:image/png;base64,…“, z. B. aus der Zwischenablage)."""
+    if not path:
+        return None
     try:
-        sym = Image.open(path).convert("RGBA")
-    except OSError:
+        if path.startswith("data:"):
+            import base64
+            import io
+            return Image.open(io.BytesIO(base64.b64decode(path.split(",", 1)[1]))).convert("RGBA")
+        if os.path.exists(path):
+            return Image.open(path).convert("RGBA")
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def embed_image(img, max_side=400):
+    """Bild verkleinert als eingebettete PNG-Daten (für Projekt und Zwischenablage)."""
+    import base64
+    import io
+    img = img.convert("RGBA")
+    f = min(1.0, max_side / max(img.size))
+    if f < 1:
+        img = img.resize((max(1, round(img.width * f)), max(1, round(img.height * f))), Image.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _draw_custom(img, path, cx, cy, size, tint, k):
+    sym = open_image(path)
+    if sym is None:
         return
     # Ohne echte Transparenz: weißen Hintergrund entfernen
     if sym.getchannel("A").getextrema() == (255, 255):
@@ -432,7 +455,7 @@ def _draw_custom(img, path, cx, cy, size, tint, k):
         canvas.paste((60, 40, 10, 255), (0, 0), edge)
     canvas.alpha_composite(sym, (pad, pad))
     del out
-    img.alpha_composite(canvas, (int(cx - canvas.width / 2), int(cy - canvas.height / 2)))
+    paste_clipped(img, canvas, cx - canvas.width / 2, cy - canvas.height / 2)
 
 
 TEXT_PLATES = ["Keine", "Metallplatte Gold", "Metallplatte Silber", "Messing dunkel", "Schwarz mit Goldrand",
@@ -795,6 +818,33 @@ def _fit_stars(layout, n, r, oy, scx2, x0, x1, H, k, wmask, auto=True, below=Non
     return best[1], best[2]
 
 
+def _paint_symbol(L, sym, x, y, size, tint, arr, sym2, path, item, k, base_dir, own_metal=False):
+    """Ein Symbol (auch Waffenpaar / gekreuzt) auf die Ebene L zeichnen.
+    own_metal: Stern und Eichenlaub nehmen die eigene Metallwahl statt der von Sternen/Kranz (Zusatzsymbole)."""
+    def metal_for(default):
+        return tint if own_metal and tint in METALS else default
+
+    if sym == "Rotes Kreuz":
+        _draw_cross(L, x, y, size, k)
+    elif sym == "Stern (groß)":
+        _draw_star(L, x, y, 30 * k * size, metal_for(item.get("star_metal", "Gold")), k)
+    elif sym == "Eichenlaub-Zweig":
+        _draw_oak_cluster(L, x, y, size, metal_for(item.get("wreath_metal", "Gold")), k)
+    elif sym in WEAPON_SYMBOLS:
+        metal = tint if tint in METALS else {"Dunkel": "Bronze"}.get(tint, item.get("wreath_metal", "Gold"))
+        draw_weapon(L, sym, x, y, size, metal, k, arr, METALS, _metal_gradient, sym2)
+    elif sym == "Eigenes Bild":
+        if path and not path.startswith("data:") and not os.path.isabs(path):
+            path = os.path.join(base_dir, path)
+        _draw_custom(L, path, x, y, size, tint, k)
+
+
+def default_extra(i=0):
+    """Zusätzliches, frei platzierbares Symbol."""
+    return {"symbol": "Stern (groß)", "arrangement": "Einzeln", "symbol2": "Gleiches Symbol", "file": "",
+            "tint": "Original", "size": 0.6, "x": (-160, 160, -120, 120)[i % 4], "y": 0, "rot": 0}
+
+
 def _on_layer(img, fn, angle=0.0):
     """Element auf eigener Ebene zeichnen (sauberes Überblenden), optional um seine Mitte drehen
     (Grad, positiv = im Uhrzeigersinn) und Ebene + Umriss zurückgeben."""
@@ -811,20 +861,30 @@ def _on_layer(img, fn, angle=0.0):
     return layer, layer.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
 
 
-def render_badge(item, scale=1, base_dir="", hits=None):
+def render_badge(item, scale=1, base_dir="", hits=None, only=None):
     """Gibt ein RGBA-Bild zurück, Größe 440*scale × 152*scale.
     hits (dict) wird – falls angegeben – mit den Umrissen der Elemente in Grund-Einheiten (440×152) gefüllt:
-    "kranz", "symbol", "sterne", "text"."""
+    "kranz", "symbol", "extra0", "extra1" …, "sterne", "text".
+    only (Menge solcher Schlüssel): nur diese Elemente auf durchsichtigem Grund zeichnen (z. B. zum Kopieren)."""
     k = scale * SS
     found = {}
     W, H = BASE_W * k, BASE_H * k
-    img = _background(item, W, H, k)
-    x0, x1 = _edges(img, item, W, H, k)
-    if item.get("gold_bars"):
-        _gold_bars(img, W, H, k, x0, x1)
-    # Stoffstruktur nur auf das Band – Metallteile liegen sauber darüber
-    img = _fabric(img, float(item.get("fabric", 0.7)), k, item.get("texture", "Seide"))
+    if only is None:
+        img = _background(item, W, H, k)
+        x0, x1 = _edges(img, item, W, H, k)
+        if item.get("gold_bars"):
+            _gold_bars(img, W, H, k, x0, x1)
+        # Stoffstruktur nur auf das Band – Metallteile liegen sauber darüber
+        img = _fabric(img, float(item.get("fabric", 0.7)), k, item.get("texture", "Seide"))
+    else:
+        img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        x0, x1 = _edges(Image.new("RGBA", (W, H)), item, W, H, k)
     cx = W / 2
+    full = img
+
+    def on(key):
+        """Zeichenfläche für ein Element – bei „only“ landen andere Elemente auf einer Wegwerf-Ebene."""
+        return full if only is None or key in only else Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
     def note(key, bbox):
         if bbox:
@@ -842,7 +902,7 @@ def render_badge(item, scale=1, base_dir="", hits=None):
     bow_bottom = wbase + 13 * k * wsize
     if wreath:
         wcx = cx + float(item.get("wreath_x", 0)) * k
-        layer, bb = _on_layer(img, lambda L: _draw_wreath(L, wcx, wbase, wsize, item.get("wreath_metal", "Gold"), k,
+        layer, bb = _on_layer(on("kranz"), lambda L: _draw_wreath(L, wcx, wbase, wsize, item.get("wreath_metal", "Gold"), k,
                                                            item.get("wreath_style", "Eichenlaub – Schwingen")),
                                item.get("wreath_rot", 0))
         note("kranz", bb)
@@ -852,30 +912,24 @@ def render_badge(item, scale=1, base_dir="", hits=None):
 
     # Symbol
     sym = item.get("symbol", "Keins")
-    ssize = float(item.get("symbol_size", 1.0))
-    sy = H / 2 + float(item.get("symbol_y", 0)) * k
-    scx = cx + float(item.get("symbol_x", 0)) * k
-    def draw_symbol(L):
-        if sym == "Rotes Kreuz":
-            _draw_cross(L, scx, sy, ssize, k)
-        elif sym == "Stern (groß)":
-            _draw_star(L, scx, sy, 30 * k * ssize, item.get("star_metal", "Gold"), k)
-        elif sym == "Eichenlaub-Zweig":
-            _draw_oak_cluster(L, scx, sy, ssize, item.get("wreath_metal", "Gold"), k)
-        elif sym in WEAPON_SYMBOLS:
-            tint = item.get("symbol_tint", "Original")
-            metal = tint if tint in METALS else {"Dunkel": "Bronze"}.get(tint, item.get("wreath_metal", "Gold"))
-            draw_weapon(L, sym, scx, sy, ssize, metal, k, arrangement(item), METALS, _metal_gradient,
-                        item.get("symbol2"))
-        elif sym == "Eigenes Bild":
-            path = item.get("symbol_file", "")
-            if path and not os.path.isabs(path):
-                path = os.path.join(base_dir, path)
-            _draw_custom(L, path, scx, sy, ssize, item.get("symbol_tint", "Original"), k)
-
-
     if sym != "Keins":
-        note("symbol", _on_layer(img, draw_symbol, item.get("symbol_rot", 0))[1])
+        sy = H / 2 + float(item.get("symbol_y", 0)) * k
+        scx = cx + float(item.get("symbol_x", 0)) * k
+        note("symbol", _on_layer(on("symbol"), lambda L: _paint_symbol(
+            L, sym, scx, sy, float(item.get("symbol_size", 1.0)), item.get("symbol_tint", "Original"), arrangement(item),
+            item.get("symbol2"), item.get("symbol_file", ""), item, k, base_dir),
+            item.get("symbol_rot", 0))[1])
+
+    # Zusätzliche Symbole – jedes frei platziert, eigene Art, Farbe, Größe und Drehung
+    for i, ex in enumerate(item.get("extra_symbols") or []):
+        esym = ex.get("symbol", "Keins")
+        if esym == "Keins":
+            continue
+        ex_x = cx + float(ex.get("x", 0)) * k
+        ex_y = H / 2 + float(ex.get("y", 0)) * k
+        note(f"extra{i}", _on_layer(on(f"extra{i}"), lambda L, ex=ex, esym=esym, ex_x=ex_x, ex_y=ex_y: _paint_symbol(
+            L, esym, ex_x, ex_y, float(ex.get("size", 0.6)), ex.get("tint", "Original"), ex.get("arrangement", "Einzeln"),
+            ex.get("symbol2"), ex.get("file", ""), item, k, base_dir, own_metal=True), ex.get("rot", 0))[1])
 
     # Sterne
     n = int(item.get("stars", 0))
@@ -887,11 +941,11 @@ def render_badge(item, scale=1, base_dir="", hits=None):
         layout = item.get("star_layout", "Reihe")
         pts, r = _fit_stars(layout, n, r, oy, scx2, x0, x1, H, k, wmask,
                             auto=item.get("star_avoid", True), below=bow_bottom if wreath else None)
-        note("sterne", _on_layer(img, lambda L: [_draw_star(L, x, y, r, metal, k) for x, y in pts],
+        note("sterne", _on_layer(on("sterne"), lambda L: [_draw_star(L, x, y, r, metal, k) for x, y in pts],
                                   item.get("star_rot", 0))[1])
 
     if item.get("text", ""):
-        note("text", _on_layer(img, lambda L: _draw_text(
+        note("text", _on_layer(on("text"), lambda L: _draw_text(
             L, item.get("text", ""), item.get("text_pos", "Mitte"), item.get("text_color", "#d4af37"),
             float(item.get("text_size", 1.0)), k, W, H, (x0, x1), item.get("text_plate", "Keine"),
             (float(item.get("text_x", 0)), float(item.get("text_y", 0)))), item.get("text_rot", 0))[1])

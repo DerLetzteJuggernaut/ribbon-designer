@@ -24,6 +24,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageTk
 import ribbon_render as R
 import badge_render as B
 import arma_export as A
+import clipboard as CB
 import i18n
 from i18n import T
 
@@ -107,10 +108,9 @@ def _render_item(item, quality, hits):
     if t == "abzeichen":
         return B.render_badge(item, scale=quality, base_dir=APP_DIR, hits=hits)
     if t == "bild":
-        try:
-            return Image.open(resolve(item.get("path", ""))).convert("RGBA")
-        except OSError:
-            return Image.new("RGBA", (CELL_W, CELL_H), (90, 0, 0, 255))
+        path = item.get("path", "")
+        im = B.open_image(path if path.startswith("data:") else resolve(path))
+        return im if im is not None else Image.new("RGBA", (CELL_W, CELL_H), (90, 0, 0, 255))
     return R.render_ribbon(item, scale=max(1, quality * 4))
 
 
@@ -510,6 +510,8 @@ class Form:
             v = item.get(key)
             if v is None:
                 continue
+            if kind == "file" and str(v).startswith("data:"):
+                v = T("(eingefügtes Bild)")
             try:
                 var.set(T(v) if kind == "combo" else v)
             except tk.TclError:
@@ -538,6 +540,8 @@ class Form:
                 continue
             elif kind == "combo":
                 v = self.maps[key].get(v, v)
+            elif kind == "file" and v == T("(eingefügtes Bild)"):
+                continue   # eingebettetes Bild unverändert lassen
             self.item[key] = v
         self.on_change()
 
@@ -599,8 +603,10 @@ class StripeEditor(ttk.Frame):
 class BadgeEditor(ttk.Frame):
     def __init__(self, master, on_change):
         super().__init__(master)
+        self.on_change = on_change
+        self.item = None
         self.form = f = Form(lambda: (self.stripes.redraw(), on_change()))
-        nb = ttk.Notebook(self)
+        self.nb = nb = ttk.Notebook(self)
         nb.pack(fill="both", expand=True)
 
         g = tab(nb, "  Grund  ")
@@ -665,6 +671,8 @@ class BadgeEditor(ttk.Frame):
         f.add(t, 6, "text_y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
         f.add(t, 7, "text_rot", "Drehung (°)", "int", lo=-180, hi=180, step=5)
 
+        self._build_extras(tab(nb, "  Weitere Symbole  "))
+
         x = tab(nb, "  Textur  ")
         f.add(x, 0, "texture", "Stoff", "combo", values=B.TEXTURES)
         f.add(x, 1, "fabric", "Stärke", "float")
@@ -674,9 +682,105 @@ class BadgeEditor(ttk.Frame):
                                                                               sticky="w", pady=(12, 0))
 
     def load(self, item):
+        self.item = item
         self.form.item = None
         self.stripes.bind_list(item["bg_stripes"], lambda: bool(item.get("bg_mirror", False)))
         self.form.load(item)
+        item.setdefault("extra_symbols", [])
+        self.show_extra(min(getattr(self, "_extra_i", 0), len(item["extra_symbols"]) - 1))
+
+    # ---------------------------------------------------------- weitere Symbole
+    @staticmethod
+    def extra_label(i):
+        """Anzeigename eines Zusatzsymbols – das Hauptsymbol ist „Symbol“, danach „Symbol 2“, „Symbol 3“ …"""
+        return f"{T('Symbol')} {i + 2}"
+
+    def _build_extras(self, e):
+        top = ttk.Frame(e)
+        top.grid(row=0, column=0, columnspan=2, sticky="w")
+        self.var_extra = tk.StringVar()
+        self.cb_extra = ttk.Combobox(top, textvariable=self.var_extra, state="readonly", width=32)
+        self.cb_extra.pack(side="left")
+        self.cb_extra.bind("<<ComboboxSelected>>", lambda ev: self.show_extra(self.cb_extra.current()))
+        acc = "Accent.TButton" if sv_ttk else "TButton"
+        ttk.Button(top, text=T("＋ Symbol hinzufügen"), style=acc, command=self.add_extra).pack(side="left", padx=(10, 4))
+        ttk.Button(top, text=T("⧉  Kopieren"), command=self.copy_extra).pack(side="left", padx=4)
+        ttk.Button(top, text=T("🗑  Löschen"), command=self.remove_extra).pack(side="left", padx=4)
+        self.extra_hint = ttk.Label(e, text="", style="Hint.TLabel")
+        self.extra_hint.grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 6))
+        self.extra_body = body = ttk.Frame(e)
+        body.grid(row=2, column=0, columnspan=2, sticky="nw")
+        self.xform = x = Form(self._extra_changed)
+        left, right = ttk.Frame(body), ttk.Frame(body)
+        left.grid(row=0, column=0, sticky="nw", padx=(0, 36))
+        right.grid(row=0, column=1, sticky="nw")
+        x.add(left, 0, "symbol", "Art", "combo", values=[v for v in B.SYMBOLS if v != "Keins"])
+        x.add(left, 1, "arrangement", "Anordnung", "combo", values=B.SYMBOL_ARRANGEMENTS)
+        x.add(left, 2, "symbol2", "Zweites Symbol", "combo", values=B.SYMBOL2)
+        x.add(left, 3, "file", "Eigenes Bild", "file")
+        x.add(left, 4, "tint", "Metall / Einfärben", "combo", values=B.TINTS)
+        x.add(right, 0, "size", "Größe", "float", lo=0.2, hi=1.6)
+        x.add(right, 1, "x", "Versatz waagerecht", "int", lo=-200, hi=200, step=2)
+        x.add(right, 2, "y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
+        x.add(right, 3, "rot", "Drehung (°)", "int", lo=-180, hi=180, step=5)
+
+    def _extras(self):
+        return self.item.setdefault("extra_symbols", []) if self.item is not None else []
+
+    def _refresh_extra_list(self):
+        ex = self._extras()
+        self.cb_extra.config(values=[f"{self.extra_label(j)}  ·  {T(d.get('symbol', ''))}" for j, d in enumerate(ex)])
+        if ex:
+            self.cb_extra.current(min(self._extra_i, len(ex) - 1))
+
+    def show_extra(self, i):
+        """Zusatzsymbol i zum Bearbeiten anzeigen (i = -1: keins vorhanden)."""
+        ex = self._extras()
+        self._extra_i = max(0, i)
+        self._refresh_extra_list()
+        if not ex:
+            self._extra_i = 0
+            self.var_extra.set("")
+            self.xform.item = None
+            self.extra_body.grid_remove()
+            self.extra_hint.config(text=T("Noch keine weiteren Symbole. Mit „＋ Symbol hinzufügen“ beliebig viele "
+                                          "Symbole einzeln hinzufügen – jedes mit eigener Art, Farbe, Größe, Lage "
+                                          "und Drehung."))
+            return
+        i = max(0, min(i, len(ex) - 1))
+        self._extra_i = i
+        self.cb_extra.current(i)
+        self.extra_body.grid()
+        self.extra_hint.config(text=T("Jedes Symbol lässt sich auch in der Vorschau einzeln anfassen, "
+                                      "verschieben und drehen."))
+        self.xform.load(ex[i])
+
+    def _extra_changed(self):
+        if self.item is not None:
+            self._refresh_extra_list()   # Bezeichnung in der Auswahlliste aktualisieren
+            self.on_change()
+
+    def add_extra(self, template=None):
+        if self.item is None:
+            return
+        ex = self._extras()
+        ex.append(copy.deepcopy(template) if template else B.default_extra(len(ex)))
+        self.show_extra(len(ex) - 1)
+        self.on_change()
+
+    def copy_extra(self):
+        ex = self._extras()
+        if ex:
+            new = copy.deepcopy(ex[self._extra_i])
+            new["x"] = max(-200, min(200, int(new.get("x", 0)) + 24))
+            self.add_extra(new)
+
+    def remove_extra(self):
+        ex = self._extras()
+        if ex:
+            ex.pop(self._extra_i)
+            self.show_extra(self._extra_i - 1 if self._extra_i >= len(ex) else self._extra_i)
+            self.on_change()
 
 
 class ImageEditor(ttk.Frame):
@@ -693,7 +797,8 @@ class ImageEditor(ttk.Frame):
 
     def load(self, item):
         self.item = item
-        self.path.config(text=item.get("path", ""))
+        path = item.get("path", "")
+        self.path.config(text=T("(eingefügtes Bild)") if path.startswith("data:") else path)
 
     def choose(self):
         p = filedialog.askopenfilename(filetypes=[(T("Bilder"), "*.png *.jpg *.jpeg")])
@@ -740,6 +845,10 @@ class RibbonDesigner(tk.Tk):
                         ("<Control-n>", self.new_project), ("<Control-z>", self.undo), ("<Control-y>", self.redo),
                         ("<Control-d>", self.duplicate), ("<Control-e>", self.export_current)):
             self.bind_all(seq, lambda e, fn=fn: (fn(), "break")[1])
+        # Strg+C / Strg+V – in Eingabefeldern bleibt das normale Kopieren/Einfügen von Text
+        for seq, fn in (("<Control-c>", self.copy), ("<Control-C>", self.copy),
+                        ("<Control-v>", self.paste), ("<Control-V>", self.paste)):
+            self.bind_all(seq, lambda e, fn=fn: self._clip_key(fn))
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
     # ------------------------------------------------------ Design
@@ -971,7 +1080,9 @@ class RibbonDesigner(tk.Tk):
         self.canvas.bind("<Button-4>", lambda e: self._pv_wheel(e, 1))        # Linux
         self.canvas.bind("<Button-5>", lambda e: self._pv_wheel(e, -1))
         self.canvas.bind("<Escape>", lambda e: self._set_sel([]))
-        self.canvas.bind("<Control-a>", lambda e: (self._set_sel(list(self._hits)), "break")[1])
+        self.canvas.bind("<Delete>", lambda e: self.delete_elements())
+        self.canvas.bind("<Button-3>", self._pv_menu)
+        self.canvas.bind("<Control-a>", lambda e: (self._set_sel(sorted(self._hits)), "break")[1])
         self.hint = ttk.Label(main, text="", style="Hint.TLabel")
         self.hint.grid(row=3, column=0, sticky="w", pady=(4, 0))
         main.bind("<Configure>", lambda e: self.hint.config(wraplength=max(e.width - 20, 300)), add="+")
@@ -1255,9 +1366,10 @@ class RibbonDesigner(tk.Tk):
             self.hint.config(text=T("Tipp: Ribbons in der Leiste mit der Maus an eine andere Stelle ziehen, "
                                     "um die Reihenfolge zu ändern."))
         elif item_type(it) == "abzeichen":
-            self.hint.config(text=T("Tipp: Kranz, Symbol, Sterne und Text mit der Maus ziehen · am Griff ⟳ oder mit "
-                                    "dem Mausrad drehen (Umschalt = in 15°-Schritten bzw. fein) · Strg+Klick = "
-                                    "mehrere auswählen · Strg+A = alle · Esc = keine"))
+            self.hint.config(text=T("Tipp: Elemente mit der Maus ziehen · am Griff ⟳ oder mit dem Mausrad drehen "
+                                    "(Umschalt = 15°-Schritte bzw. fein) · Strg+Klick = mehrere · Strg+A = alle · "
+                                    "Strg+C / Strg+V = kopieren / einfügen (auch Bilder aus anderen Programmen) · "
+                                    "Entf = entfernen · Rechtsklick = Menü"))
             self._draw_sel()
         else:
             self.hint.config(text="")
@@ -1273,6 +1385,21 @@ class RibbonDesigner(tk.Tk):
                  "text": ("text_x", "text_y", "text_rot", "Text")}
     DRAG_LIMIT = (200, 70)
     HANDLE = 26   # Abstand des Dreh-Griffs über der Auswahl (Pixel)
+
+    def _elem(self, key):
+        """(Daten-Dict, Schlüssel x, y, Drehung, Anzeigename) eines Elements der Vorschau."""
+        it = self.items[self.current]
+        if key.startswith("extra"):
+            i = int(key[5:])
+            return it["extra_symbols"][i], "x", "y", "rot", BadgeEditor.extra_label(i)
+        kx, ky, kr, label = self.DRAG_KEYS[key]
+        return it, kx, ky, kr, T(label)
+
+    def _valid(self, key):
+        if key in self.DRAG_KEYS:
+            return True
+        ex = self.items[self.current].get("extra_symbols") or []
+        return key.startswith("extra") and key[5:].isdigit() and int(key[5:]) < len(ex)
 
     def _pv_unit(self, e):
         _, x0, y0, u = self._pv
@@ -1314,14 +1441,14 @@ class RibbonDesigner(tk.Tk):
         return (box[0] + box[2]) / 2, max(box[1] - self.HANDLE, 10)
 
     def _set_sel(self, keys):
-        self._sel = [k for k in keys if k in self.DRAG_KEYS]
+        self._sel = [k for k in keys if self._valid(k)]
         self._draw_sel()
 
     def _draw_sel(self):
         """Ausgewählte Elemente markieren und den Dreh-Griff ⟳ darüber zeichnen."""
         c = self.canvas
         c.delete("sel")
-        self._sel = [k for k in self._sel if k in self._hits]
+        self._sel = [k for k in self._sel if k in self._hits and self._valid(k)]
         if not self._sel or not self._pv or self._pv[0] != "item":
             return
         _, x0, y0, u = self._pv
@@ -1334,11 +1461,14 @@ class RibbonDesigner(tk.Tk):
         c.create_line(hx, box[1] - 3, hx, hy + 9, fill="#57c8ff", width=2, tags="sel")
         c.create_oval(hx - 10, hy - 10, hx + 10, hy + 10, fill="#57c8ff", outline="#ffffff", width=2, tags="sel")
         c.create_text(hx, hy, text="⟳", fill="#0b1b2b", font=(FONT, 11, "bold"), tags="sel")
-        names = " + ".join(T(self.DRAG_KEYS[k][3]) for k in self._sel)
+        names = " + ".join(self._elem(k)[4] for k in self._sel) if len(self._sel) <= 4 else \
+            T("{n} Elemente").format(n=len(self._sel))
         rot = ""
         if len(self._sel) == 1:
-            rot = f"   {int(self.items[self.current].get(self.DRAG_KEYS[self._sel[0]][2], 0))}°"
-        c.create_text(box[0], box[1] - 6, text=names + rot, anchor="sw", fill="#57c8ff",
+            d, _, _, kr, _ = self._elem(self._sel[0])
+            rot = f"   {int(float(d.get(kr, 0)))}°"
+        # Beschriftung unter der Auswahl, damit sie dem Dreh-Griff nicht in die Quere kommt
+        c.create_text(box[0], box[3] + 5, text=names + rot, anchor="nw", fill="#57c8ff",
                       font=(FONT, 9, "bold"), tags="sel")
 
     def _on_handle(self, e):
@@ -1347,12 +1477,13 @@ class RibbonDesigner(tk.Tk):
 
     def _pv_highlight(self, key):
         self.canvas.delete("hl")
-        if key and key not in self._sel and self._pv and self._pv[0] == "item" and key in self._hits:
+        if key and key not in self._sel and self._pv and self._pv[0] == "item" and key in self._hits \
+                and self._valid(key):
             _, x0, y0, u = self._pv
             b = self._hits[key]
             self.canvas.create_rectangle(x0 + b[0] * u - 3, y0 + b[1] * u - 3, x0 + b[2] * u + 3, y0 + b[3] * u + 3,
                                          outline="#57c8ff", dash=(4, 3), width=1, tags="hl")
-            self.canvas.create_text(x0 + b[0] * u, y0 + b[1] * u - 6, text=T(self.DRAG_KEYS[key][3]), anchor="sw",
+            self.canvas.create_text(x0 + b[0] * u, y0 + b[1] * u - 6, text=self._elem(key)[4], anchor="sw",
                                     fill="#57c8ff", font=(FONT, 9, "bold"), tags="hl")
 
     def _pv_hover(self, e):
@@ -1374,15 +1505,14 @@ class RibbonDesigner(tk.Tk):
 
     def _snapshot(self, keys):
         """Ausgangswerte für Verschieben/Drehen: Mitte (Grund-Einheiten), x, y, Drehung je Element."""
-        it = self.items[self.current]
         snap = {}
         for k in keys:
-            if k not in self._hits:
+            if k not in self._hits or not self._valid(k):
                 continue
             b = self._hits[k]
-            kx, ky, kr, _ = self.DRAG_KEYS[k]
-            snap[k] = ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, float(it.get(kx, 0)), float(it.get(ky, 0)),
-                       float(it.get(kr, 0)))
+            d, kx, ky, kr, _ = self._elem(k)
+            snap[k] = ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, float(d.get(kx, 0)), float(d.get(ky, 0)),
+                       float(d.get(kr, 0)))
         return snap
 
     def _pv_down(self, e):
@@ -1411,6 +1541,8 @@ class RibbonDesigner(tk.Tk):
             return
         if key not in self._sel:
             self._set_sel([key])
+        if key.startswith("extra"):
+            self.editors["abzeichen"].show_extra(int(key[5:]))
         self._pv_highlight(None)
         self._drag = ("move", e.x, e.y, self._snapshot(self._sel))
 
@@ -1420,20 +1552,19 @@ class RibbonDesigner(tk.Tk):
 
     def _apply_rotation(self, delta, snap):
         """Elemente um delta Grad drehen. Mehrere Elemente drehen gemeinsam um ihre gemeinsame Mitte."""
-        it = self.items[self.current]
         lx, ly = self.DRAG_LIMIT
         if len(snap) > 1:
             gx = (min(v[0] for v in snap.values()) + max(v[0] for v in snap.values())) / 2
             gy = (min(v[1] for v in snap.values()) + max(v[1] for v in snap.values())) / 2
         ca, sa = math.cos(math.radians(delta)), math.sin(math.radians(delta))
         for k, (mx, my, vx, vy, vr) in snap.items():
-            kx, ky, kr, _ = self.DRAG_KEYS[k]
-            it[kr] = self._norm_angle(vr + delta)
+            d, kx, ky, kr, _ = self._elem(k)
+            d[kr] = self._norm_angle(vr + delta)
             if len(snap) > 1:  # Lage um die gemeinsame Mitte mitdrehen
                 dx, dy = mx - gx, my - gy
                 nx, ny = gx + ca * dx - sa * dy, gy + sa * dx + ca * dy
-                it[kx] = int(max(-lx, min(lx, round(vx + nx - mx))))
-                it[ky] = int(max(-ly, min(ly, round(vy + ny - my))))
+                d[kx] = int(max(-lx, min(lx, round(vx + nx - mx))))
+                d[ky] = int(max(-ly, min(ly, round(vy + ny - my))))
 
     def _live(self):
         """Während des Ziehens schnell neu zeichnen."""
@@ -1461,12 +1592,11 @@ class RibbonDesigner(tk.Tk):
             return
         _, sx, sy, snap = self._drag
         u = self._pv[3]
-        it = self.items[self.current]
         lx, ly = self.DRAG_LIMIT
         for k, (_, _, vx, vy, _) in snap.items():
-            kx, ky, _, _ = self.DRAG_KEYS[k]
-            it[kx] = int(max(-lx, min(lx, round(vx + (e.x - sx) / u))))
-            it[ky] = int(max(-ly, min(ly, round(vy + (e.y - sy) / u))))
+            d, kx, ky, _, _ = self._elem(k)
+            d[kx] = int(max(-lx, min(lx, round(vx + (e.x - sx) / u))))
+            d[ky] = int(max(-ly, min(ly, round(vy + (e.y - sy) / u))))
         self._live()
 
     def _pv_up(self, e):
@@ -1525,6 +1655,175 @@ class RibbonDesigner(tk.Tk):
         row = self.tree.identify_row(e.y)
         if src is not None and row and int(row) != src:
             self._move_to(src, int(row))
+
+    # ------------------------------------------------------ Kopieren / Einfügen
+    PROPS = {"kranz": ("wreath", "wreath_style", "wreath_metal", "wreath_size", "wreath_x", "wreath_y", "wreath_rot"),
+             "sterne": ("stars", "star_layout", "star_metal", "star_size", "star_x", "star_y", "star_rot",
+                        "star_avoid"),
+             "text": ("text", "text_color", "text_size", "text_pos", "text_plate", "text_x", "text_y", "text_rot")}
+
+    def _clip_key(self, fn):
+        w = self.focus_get()
+        if isinstance(w, (tk.Entry, ttk.Entry, tk.Spinbox, tk.Text)):
+            return None          # Text in Feldern normal kopieren/einfügen
+        fn()
+        return "break"
+
+    def _symbol_as_extra(self, key):
+        """Hauptsymbol oder Zusatzsymbol als eigenständiges Symbol (für die Zwischenablage)."""
+        it = self.items[self.current]
+        if key == "symbol":
+            ex = {"symbol": it.get("symbol"), "arrangement": B.arrangement(it), "symbol2": it.get("symbol2"),
+                  "file": it.get("symbol_file", ""), "tint": it.get("symbol_tint", "Original"),
+                  "size": it.get("symbol_size", 1.0), "x": it.get("symbol_x", 0), "y": it.get("symbol_y", 0),
+                  "rot": it.get("symbol_rot", 0)}
+        else:
+            ex = copy.deepcopy(it["extra_symbols"][int(key[5:])])
+        f = ex.get("file", "")
+        if ex.get("symbol") == "Eigenes Bild" and f and not f.startswith("data:"):
+            im = B.open_image(resolve(f))   # eigenes Bild mitnehmen – klappt so auch auf anderen PCs
+            if im is not None:
+                ex["file"] = B.embed_image(im)
+        return ex
+
+    @staticmethod
+    def _portable(it):
+        """Kopie eines Eintrags, in der verwendete Bilddateien eingebettet sind (für andere PCs/Programme)."""
+        it = copy.deepcopy(it)
+
+        def embed(path, side):
+            if path and not path.startswith("data:"):
+                im = B.open_image(resolve(path))
+                if im is not None:
+                    return B.embed_image(im, side)
+            return path
+        if item_type(it) == "bild":
+            it["path"] = embed(it.get("path", ""), 1320)
+        elif item_type(it) == "abzeichen":
+            it["symbol_file"] = embed(it.get("symbol_file", ""), 400)
+            for ex in it.get("extra_symbols") or []:
+                ex["file"] = embed(ex.get("file", ""), 400)
+        return it
+
+    def copy(self):
+        """Strg+C: ausgewählte Elemente der Vorschau – sonst den ganzen Eintrag – kopieren."""
+        if not self.items:
+            return
+        it = self.items[self.current]
+        keys = [k for k in self._sel if self._valid(k)] if item_type(it) == "abzeichen" else []
+        try:
+            if keys:
+                data = {"kind": "elements", "symbols": [self._symbol_as_extra(k) for k in keys
+                                                        if k == "symbol" or k.startswith("extra")],
+                        "props": {k: {p: it.get(p) for p in self.PROPS[k]} for k in keys if k in self.PROPS}}
+                img = B.render_badge(it, 2, base_dir=APP_DIR, only=set(keys))
+                bb = img.getchannel("A").getbbox()
+                img = img.crop(bb) if bb else img
+                msg = T("{n} Element(e) kopiert – mit Strg+V einfügen, auch in anderen Programmen als Bild.")\
+                    .format(n=len(keys))
+            else:
+                data = {"kind": "item", "item": self._portable(it)}
+                img = render_item(it, 2)
+                msg = T("Eintrag „{name}“ kopiert – mit Strg+V einfügen, auch in anderen Programmen als Bild.")\
+                    .format(name=it.get("name", ""))
+            CB.put(self, data, img)
+            self.status.config(text=msg)
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror(APP_TITLE, T("Kopieren fehlgeschlagen:\n{err}").format(err=exc))
+
+    def paste(self):
+        """Strg+V: Symbole/Elemente, ganze Einträge oder Bilder aus anderen Programmen einfügen."""
+        kind, data = CB.get(self)
+        if kind is None:
+            self.status.config(text=T("Die Zwischenablage enthält kein Bild und kein Symbol."))
+            return
+        if kind == "data" and data.get("kind") == "item" and isinstance(data.get("item"), dict):
+            self.add_item(data["item"])
+            self.status.config(text=T("Eintrag eingefügt."))
+            return
+        if kind == "image":
+            symbols, props = [dict(B.default_extra(0), symbol="Eigenes Bild", file=B.embed_image(data), x=0,
+                                   size=0.8)], {}
+        else:
+            symbols = [s for s in data.get("symbols", []) if isinstance(s, dict)]
+            props = {k: v for k, v in (data.get("props") or {}).items() if k in self.PROPS and isinstance(v, dict)}
+        if item_type(self.items[self.current]) != "abzeichen":
+            if kind == "image":   # in eine Leiste ohne Bild-Ribbon: als fertiges Bild übernehmen
+                self.add_item({"type": "bild", "name": T("Eingefügtes Bild"), "path": B.embed_image(data, 1320)})
+                return
+            self.add_item(self._localized(B.default_badge()))
+        it = self.items[self.current]
+        extras = it.setdefault("extra_symbols", [])
+        taken = {(e.get("symbol"), e.get("x"), e.get("y")) for e in extras}
+        taken.add((it.get("symbol"), it.get("symbol_x"), it.get("symbol_y")))
+        new_keys = []
+        for sym in symbols:
+            sym = {**B.default_extra(len(extras)), **copy.deepcopy(sym)}
+            while (sym.get("symbol"), sym.get("x"), sym.get("y")) in taken:   # nicht genau übereinander legen
+                sym["x"] = min(200, int(sym.get("x", 0)) + 16)
+                sym["y"] = min(70, int(sym.get("y", 0)) + 8)
+                if sym["x"] == 200 and sym["y"] == 70:
+                    break
+            taken.add((sym.get("symbol"), sym.get("x"), sym.get("y")))
+            extras.append(sym)
+            new_keys.append(f"extra{len(extras) - 1}")
+        for key, vals in props.items():
+            it.update({p: v for p, v in vals.items() if p in self.PROPS[key]})
+            new_keys.append(key)
+        ed = self.editors["abzeichen"]
+        ed.load(it)
+        if symbols:
+            ed.show_extra(len(extras) - 1)
+        self._sel = new_keys
+        self.changed()
+        self.update_preview()
+        self.status.config(text=T("{n} Element(e) eingefügt.").format(n=len(new_keys)))
+
+    def delete_elements(self):
+        """Entf: ausgewählte Elemente entfernen (Zusatzsymbole löschen, sonst ausblenden)."""
+        it = self.items[self.current]
+        if item_type(it) != "abzeichen" or not self._sel:
+            return
+        extras = it.get("extra_symbols") or []
+        for k in sorted(self._sel, key=lambda k: -int(k[5:]) if k.startswith("extra") else 1):
+            if k.startswith("extra") and int(k[5:]) < len(extras):
+                extras.pop(int(k[5:]))
+            elif k == "symbol":
+                it["symbol"] = "Keins"
+            elif k == "kranz":
+                it["wreath"] = False
+            elif k == "sterne":
+                it["stars"] = 0
+            elif k == "text":
+                it["text"] = ""
+        self._sel = []
+        self.editors["abzeichen"].load(it)
+        self.changed()
+        self.update_preview()
+
+    def _pv_menu(self, e):
+        """Rechtsklick in der Vorschau."""
+        if self._pv and self._pv[0] == "item":
+            key = self._pv_element(e)
+            if key and key not in self._sel:
+                self._set_sel([key])
+        m = tk.Menu(self, tearoff=False)
+        has = bool(self._sel) and item_type(self.items[self.current]) == "abzeichen"
+        m.add_command(label=T("Kopieren"), accelerator=T("Strg+C"), command=self.copy)
+        m.add_command(label=T("Einfügen"), accelerator=T("Strg+V"), command=self.paste)
+        m.add_command(label=T("Duplizieren"), state="normal" if has else "disabled",
+                      command=lambda: (self.copy(), self.paste()))
+        m.add_command(label=T("Entfernen"), accelerator=T("Entf"), state="normal" if has else "disabled",
+                      command=self.delete_elements)
+        m.add_separator()
+        m.add_command(label=T("Alles auswählen"), accelerator=T("Strg+A"),
+                      command=lambda: self._set_sel(sorted(self._hits)))
+        m.add_command(label=T("＋ Symbol hinzufügen"), command=lambda: self.editors["abzeichen"].add_extra()
+                      if item_type(self.items[self.current]) == "abzeichen" else None)
+        try:
+            m.tk_popup(e.x_root, e.y_root)
+        finally:
+            m.grab_release()
 
     # ------------------------------------------------------ Export
     def _quality(self):

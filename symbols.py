@@ -745,11 +745,19 @@ def _relief(img, prims, cx, cy, s, colors, k, grad):
     out.paste(edge + (255,), (0, 0), grown)
     out.paste(col, (0, 0), mask)
     out = out.resize((max(W // m, 1), max(Hh // m, 1)), Image.LANCZOS)
-    x0, y0 = int(cx + ox / m), int(cy + oy / m)
-    cxp, cyp = max(0, -x0), max(0, -y0)
-    if cxp or cyp:
-        out = out.crop((cxp, cyp, out.width, out.height))
-    img.alpha_composite(out, (max(x0, 0), max(y0, 0)))
+    paste_clipped(img, out, cx + ox / m, cy + oy / m)
+
+
+def paste_clipped(img, patch, x, y):
+    """patch an (x, y) über img legen – auch wenn es teilweise oder ganz außerhalb liegt."""
+    x, y = int(x), int(y)
+    left, top = max(0, -x), max(0, -y)
+    right, bottom = min(patch.width, img.width - x), min(patch.height, img.height - y)
+    if right <= left or bottom <= top:
+        return
+    if (left, top, right, bottom) != (0, 0, patch.width, patch.height):
+        patch = patch.crop((left, top, right, bottom))
+    img.alpha_composite(patch, (x + left, y + top))
 
 
 ARRANGEMENTS = ["Einzeln", "Gekreuzt", "Paar nebeneinander"]

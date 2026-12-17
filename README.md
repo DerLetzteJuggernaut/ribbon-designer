@@ -48,6 +48,11 @@ Doppelklick = Farbe. Dazu Schnellfarben, „＋ Links/Rechts“, „Gleich breit
   Mausrad über dem Element benutzen (5° je Raste, mit Umschalt 1°); dazu das Feld „Drehung (°)“
 - **Mehrere Elemente**: Strg+Klick wählt mehrere aus (Strg+A = alle, Esc = keine) – sie werden gemeinsam
   verschoben und um ihre gemeinsame Mitte gedreht
+- **Beliebig viele Symbole**: im Reiter „Weitere Symbole“ zusätzliche Symbole einzeln hinzufügen – jedes mit
+  eigener Art, Farbe, Größe, Lage und Drehung
+- **Strg+C / Strg+V**: Symbole, Kranz, Sterne, Text oder ganze Einträge kopieren und einfügen – auch als Bild in
+  andere Programme, und Bilder aus anderen Programmen (Browser, Screenshot, Explorer) als Symbol einfügen
+- **Entf** entfernt die Auswahl, **Rechtsklick** öffnet ein Menü
 - Einträge in der Liste oder in der Ansicht „Ribbon-Leiste“ an eine andere Stelle ziehen
 - Strg+Z / Strg+Y = Rückgängig / Wiederholen, Strg+S = Speichern, Strg+D = Kopieren, Strg+E = Export
 

@@ -57,7 +57,6 @@ EN = {
     "Einträge": "Entries", "Reihenfolge = Rang in der Leiste": "Order = rank in the rack", "Name": "Name",
     "↑  Hoch": "↑  Up", "↓  Runter": "↓  Down", "⧉  Kopieren": "⧉  Duplicate", "🗑  Löschen": "🗑  Delete",
     "Vorschau": "Preview", "Aktueller Eintrag": "Current entry", "Ribbon-Leiste": "Ribbon rack", "Pro Reihe": "Per row",
-    "Sprache": "Language",
     # Streifen-Editor
     "Klicken = auswählen · Ziehen = verschieben · Kante ziehen = Breite · Doppelklick = Farbe":
         "Click = select · Drag = move · Drag edge = width · Double-click = colour",
@@ -142,10 +141,12 @@ EN = {
     "Fehler beim Zeichnen: {err}": "Drawing error: {err}",
     "Tipp: Ribbons in der Leiste mit der Maus an eine andere Stelle ziehen, um die Reihenfolge zu ändern.":
         "Tip: drag ribbons in the rack with the mouse to change their order.",
-    "Tipp: Kranz, Symbol, Sterne und Text mit der Maus ziehen · am Griff ⟳ oder mit dem Mausrad drehen "
-    "(Umschalt = in 15°-Schritten bzw. fein) · Strg+Klick = mehrere auswählen · Strg+A = alle · Esc = keine":
-        "Tip: drag wreath, symbol, stars and text with the mouse · rotate with the ⟳ handle or the mouse wheel "
-        "(Shift = 15° steps or fine) · Ctrl+click = select several · Ctrl+A = all · Esc = none",
+    "Tipp: Elemente mit der Maus ziehen · am Griff ⟳ oder mit dem Mausrad drehen (Umschalt = 15°-Schritte bzw. "
+    "fein) · Strg+Klick = mehrere · Strg+A = alle · Strg+C / Strg+V = kopieren / einfügen (auch Bilder aus anderen "
+    "Programmen) · Entf = entfernen · Rechtsklick = Menü":
+        "Tip: drag elements with the mouse · rotate with the ⟳ handle or the mouse wheel (Shift = 15° steps or fine) "
+        "· Ctrl+click = several · Ctrl+A = all · Ctrl+C / Ctrl+V = copy / paste (also images from other programs) "
+        "· Del = remove · right-click = menu",
     "nicht gespeichert": "not saved",
     "{n} Einträge   ·   Projekt: {name}   ·   Ausgewählt: {sel} ({typ})":
         "{n} entries   ·   Project: {name}   ·   Selected: {sel} ({typ})",
@@ -181,4 +182,23 @@ EN = {
     "{n} Ribbons für {game} exportiert nach:\n{folder}\n\nAnleitung: LIESMICH.txt im Ordner.":
         "{n} ribbons exported for {game} to:\n{folder}\n\nInstructions: README.txt in the folder.",
     "LIESMICH.txt": "README.txt",
+    # Weitere Symbole, Zwischenablage
+    "  Weitere Symbole  ": "  More symbols  ", "＋ Symbol hinzufügen": "＋ Add symbol",
+    "Noch keine weiteren Symbole. Mit „＋ Symbol hinzufügen“ beliebig viele Symbole einzeln hinzufügen – jedes mit "
+    "eigener Art, Farbe, Größe, Lage und Drehung.":
+        "No additional symbols yet. Use “＋ Add symbol” to add as many symbols as you like – each with its own type, "
+        "colour, size, position and rotation.",
+    "Jedes Symbol lässt sich auch in der Vorschau einzeln anfassen, verschieben und drehen.":
+        "Every symbol can also be grabbed, moved and rotated on its own in the preview.",
+    "{n} Elemente": "{n} elements", "(eingefügtes Bild)": "(pasted image)",
+    "Kopieren": "Copy", "Einfügen": "Paste", "Duplizieren": "Duplicate", "Entfernen": "Remove",
+    "Alles auswählen": "Select all", "Strg+C": "Ctrl+C", "Strg+V": "Ctrl+V", "Strg+A": "Ctrl+A", "Entf": "Del",
+    "{n} Element(e) kopiert – mit Strg+V einfügen, auch in anderen Programmen als Bild.":
+        "{n} element(s) copied – paste with Ctrl+V, also into other programs as an image.",
+    "Eintrag „{name}“ kopiert – mit Strg+V einfügen, auch in anderen Programmen als Bild.":
+        "Entry “{name}” copied – paste with Ctrl+V, also into other programs as an image.",
+    "Kopieren fehlgeschlagen:\n{err}": "Copy failed:\n{err}",
+    "Die Zwischenablage enthält kein Bild und kein Symbol.": "The clipboard holds no image and no symbol.",
+    "Eintrag eingefügt.": "Entry pasted.", "Eingefügtes Bild": "Pasted image",
+    "{n} Element(e) eingefügt.": "{n} element(s) pasted.",
 }

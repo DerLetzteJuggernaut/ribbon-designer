@@ -3,6 +3,22 @@
 Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröffentlicht sie unter
 [Releases](../../releases). Die Build-Nummer entspricht dem Release `build-N`.
 
+## Build 14 – 17.12.2026
+- **Beliebig viele Symbole**: neuer Reiter „Weitere Symbole“ – zusätzlich zum Hauptsymbol beliebig viele Symbole
+  einzeln hinzufügen, kopieren und löschen, jedes mit eigener Art (auch gekreuzt/Paar oder eigenes Bild),
+  Metall/Farbe, Größe, Lage und Drehung; jedes lässt sich in der Vorschau einzeln anfassen, verschieben und drehen
+- **Strg+C / Strg+V**: ausgewählte Symbole, Kranz, Sterne und Text kopieren und einfügen – im selben Ribbon,
+  in ein anderes oder in einen zweiten Ribbon Designer. Ohne Auswahl wird der ganze Eintrag kopiert
+- **Auch mit anderen Programmen**: Kopiertes landet zusätzlich als Bild (mit Transparenz) in der Zwischenablage,
+  z. B. für Discord, Paint oder Word. Bilder aus Browser, Screenshot-Tool oder Explorer lassen sich mit Strg+V
+  als Symbol einfügen (in einem Ordensband/Bild-Eintrag als neues Bild). Eingefügte Bilder werden im Projekt
+  gespeichert und funktionieren auch auf anderen PCs
+- **Entf** entfernt ausgewählte Elemente, **Rechtsklick** in der Vorschau öffnet ein Menü (Kopieren, Einfügen,
+  Duplizieren, Entfernen, Alles auswählen, Symbol hinzufügen)
+- Behoben: Absturz der Vorschau, wenn Kranz oder Symbol ganz an den Rand bzw. darüber hinaus geschoben wurde
+- Beschriftung der Auswahl steht jetzt unter dem Element und verdeckt den Dreh-Griff nicht mehr
+- In Text-Eingabefeldern funktionieren Strg+C / Strg+V weiterhin ganz normal für Text
+
 ## Build 13 – 17.12.2026
 - **Drehen mit der Maus**: Kranz, Symbol, Sterne und Text anklicken und am runden Griff ⟳ drehen
   (Umschalt = 15°-Schritte) oder mit dem Mausrad (5° je Raste, Umschalt = 1°); neues Feld „Drehung (°)“
