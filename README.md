@@ -1,12 +1,14 @@
 # ★ Ribbon Designer
 
+[🇬🇧 English](README.en.md) · **🇩🇪 Deutsch**
+
 > **Ursprünglich entwickelt für die [EUDEF](https://portal.eudef.eu/)** von **sir_calcifer** (Discord) – schau vorbei auf
 > **[portal.eudef.eu](https://portal.eudef.eu/)**!
 
 Windows-Programm zum Gestalten von Ordensbändern und Bild-Ribbons für Clans, Einheiten und Communities
 (z. B. Arma 3) – mit Kränzen, Sternen, Waffengattungs-Symbolen, Metallplaketten und Stoff-Texturen.
 Export als PNG für Website, Forum oder Discord – und direkt **für Arma 3, Arma Reforger und Arma 4**.
-Oberfläche auf **Deutsch oder Englisch** (*English UI available – switch it in the top right corner*).
+Oberfläche auf **Deutsch oder Englisch**. *English description: [README.en.md](README.en.md)*
 
 **[⬇ Neueste Version herunterladen (RibbonDesigner.exe)](../../releases/latest/download/RibbonDesigner.exe)**
 – keine Installation nötig. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
@@ -102,9 +104,9 @@ Menü „Export“ → „Für Arma 3 / Arma Reforger / Arma 4 …“ (aktueller
   wie Reforger die Enfusion-Engine.
 - Im Zielordner liegt jeweils eine `LIESMICH.txt` mit Schritt-für-Schritt-Anleitung
 
-## English
-Switch the language in the top right corner (🌐). The whole interface, all menus, lists and templates
-are available in English; project files stay compatible between both languages.
+## Sprache / Language
+Oben rechts (🌐) zwischen Deutsch und Englisch umschalten – die ganze Oberfläche, alle Menüs, Listen und
+Vorlagen; Projektdateien bleiben in beiden Sprachen kompatibel. *In English: see [README.en.md](README.en.md).*
 
 ---
 
