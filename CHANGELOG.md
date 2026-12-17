@@ -3,6 +3,13 @@
 Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröffentlicht sie unter
 [Releases](../../releases). Die Build-Nummer entspricht dem Release `build-N`.
 
+## Build 11 – 17.12.2026
+- Symbol-Reiter: neue Auswahl „Anordnung“ – Einzeln, Gekreuzt oder Paar nebeneinander (wie bei Logistik);
+  Waffen im Paar zeigen mit den Mündungen leicht nach oben außen
+- Neu „Zweites Symbol“: die zweite Hälfte kann ein anderes Symbol sein, z. B. Scharfschützengewehr gekreuzt
+  mit Sturmgewehr oder RPG neben MG
+- Projekte mit dem früheren Schalter „Gekreuzt“ werden automatisch übernommen
+
 ## Build 10 – 17.12.2026
 - Erstellt für die [EUDEF](https://portal.eudef.eu/): Hinweis mit Link im Programmkopf, im Fenstertitel, im Menü
   „Projekt“ und in den Metadaten jeder exportierten PNG-Datei

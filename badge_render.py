@@ -11,7 +11,7 @@ import os
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops, ImageOps
 
-from symbols import WEAPON_SYMBOLS, draw_weapon
+from symbols import ARRANGEMENTS, WEAPON_SYMBOLS, draw_weapon
 
 BASE_W, BASE_H = 440, 152
 SS = 2  # Supersampling
@@ -29,6 +29,25 @@ SYMBOLS = (["Keins", "Rotes Kreuz", "Stern (groß)", "Eichenlaub-Zweig"] + list(
            + ["Eigenes Bild"])
 TEXT_POS = ["Mitte", "Links und rechts", "Unten", "Oben"]
 TINTS = ["Original", "Gold", "Silber", "Bronze", "Weiß", "Dunkel"]
+
+
+SYMBOL_ARRANGEMENTS = ARRANGEMENTS
+SYMBOL2 = ["Gleiches Symbol"] + [n for n in WEAPON_SYMBOLS if not n.startswith("Totenkopf mit")]
+
+
+def arrangement(item):
+    arr = item.get("symbol_arrangement", "Einzeln")
+    if arr == "Einzeln" and item.get("symbol_crossed"):   # Projekte aus Build 4–10
+        arr = "Gekreuzt"
+    return arr
+
+
+def upgrade(item):
+    """Ältere Einträge auf das aktuelle Format bringen."""
+    if "symbol_crossed" in item:
+        if item.pop("symbol_crossed") and item.get("symbol_arrangement", "Einzeln") == "Einzeln":
+            item["symbol_arrangement"] = "Gekreuzt"
+    return item
 
 
 def default_badge(name="Neues Bild-Ribbon"):
@@ -64,7 +83,8 @@ def default_badge(name="Neues Bild-Ribbon"):
         "star_avoid": True,
         # Symbol
         "symbol": "Keins",
-        "symbol_crossed": False,
+        "symbol_arrangement": "Einzeln",
+        "symbol2": "Gleiches Symbol",
         "symbol_file": "",
         "symbol_tint": "Original",
         "symbol_size": 1.0,
@@ -832,8 +852,8 @@ def render_badge(item, scale=1, base_dir="", hits=None):
         elif sym in WEAPON_SYMBOLS:
             tint = item.get("symbol_tint", "Original")
             metal = tint if tint in METALS else {"Dunkel": "Bronze"}.get(tint, item.get("wreath_metal", "Gold"))
-            draw_weapon(L, sym, scx, sy, ssize, metal, k, bool(item.get("symbol_crossed", False)), METALS,
-                        _metal_gradient)
+            draw_weapon(L, sym, scx, sy, ssize, metal, k, arrangement(item), METALS, _metal_gradient,
+                        item.get("symbol2"))
         elif sym == "Eigenes Bild":
             path = item.get("symbol_file", "")
             if path and not os.path.isabs(path):
@@ -919,11 +939,11 @@ def presets():
     navy = [{"color": "#0b1f44", "width": 34}, {"color": "#c0c0c0", "width": 4}, {"color": "#122d5c", "width": 24}]
     red = [{"color": "#5a0f14", "width": 36}, {"color": "#d4af37", "width": 4}, {"color": "#7a1820", "width": 20}]
     out["Infanterie (gekreuzte Gewehre)"] = _b(bg_mirror=True, name="Infanterie", bg_stripes=olive, symbol="Schütze (Gewehr)",
-                                               symbol_crossed=True, symbol_tint="Gold", edge_color="#1d2612")
+                                               symbol_arrangement="Gekreuzt", symbol_tint="Gold", edge_color="#1d2612")
     out["Scharfschütze"] = _b(bg_mirror=True, name="Scharfschütze", bg_stripes=olive, symbol="Scharfschütze", symbol_tint="Silber", symbol_size=0.68,
                               symbol_y=-6, wreath=True, wreath_style="Lorbeer – Schwingen", wreath_metal="Silber",
                               edge_color="#1d2612")
-    out["Panzerabwehr"] = _b(bg_mirror=True, name="Panzerabwehr", bg_stripes=red, symbol="Panzerabwehr (RPG)", symbol_crossed=True,
+    out["Panzerabwehr"] = _b(bg_mirror=True, name="Panzerabwehr", bg_stripes=red, symbol="Panzerabwehr (RPG)", symbol_arrangement="Gekreuzt",
                              symbol_tint="Gold", edge_color="#2a0507")
     out["Panzerbesatzung"] = _b(bg_mirror=True, name="Panzerbesatzung", bg_stripes=[{"color": "#111111", "width": 40},
                                 {"color": "#f2a0c0", "width": 6}, {"color": "#1c1c1c", "width": 14}],

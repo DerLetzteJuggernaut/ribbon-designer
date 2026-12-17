@@ -752,15 +752,38 @@ def _relief(img, prims, cx, cy, s, colors, k, grad):
     img.alpha_composite(out, (max(x0, 0), max(y0, 0)))
 
 
-def draw_weapon(img, name, cx, cy, size, metal, k, crossed, metals, gradient):
-    """Zeichnet ein Symbol als geprägtes Metall. metals = badge_render.METALS."""
+ARRANGEMENTS = ["Einzeln", "Gekreuzt", "Paar nebeneinander"]
+
+
+def _width(prims):
+    xs = [x for p in prims for x, _ in p[1]]
+    return max(xs) - min(xs)
+
+
+def draw_weapon(img, name, cx, cy, size, metal, k, arrangement, metals, gradient, name2=None):
+    """Zeichnet ein Symbol als geprägtes Metall. metals = badge_render.METALS.
+    arrangement: "Einzeln", "Gekreuzt" oder "Paar nebeneinander" (True/False wie früher erlaubt).
+    name2: anderes Symbol für die zweite (linke) Hälfte, sonst dasselbe."""
+    if arrangement is True:
+        arrangement = "Gekreuzt"
+    elif not arrangement:
+        arrangement = "Einzeln"
     prims = WEAPON_SYMBOLS[name]()
+    prims2 = WEAPON_SYMBOLS[name2]() if name2 in WEAPON_SYMBOLS and name2 != name else prims
+    other = prims2 is not prims
     s = 0.72 * k * size * _TALL.get(name, 1.0)
-    if crossed and name in _LONG:          # gekreuzt, Mündungen nach oben
-        prims = place(prims, 0.85, 0, 0, 32, mirror=True, dh=-0.1) + place(prims, 0.85, 0, 0, -32)
-    elif crossed and name not in _NO_CROSS:  # kompakte Symbole: als Paar nebeneinander
-        xs = [x for p in prims for x, _ in p[1]]
-        half = (max(xs) - min(xs)) / 2 * 0.98 + 4
-        f = min(0.72, 120 / (2 * half))
-        prims = place(prims, f, -half * f, 0, -10, mirror=True) + place(prims, f, half * f, 0, 10)
+    long1 = name in _LONG
+    long2 = (name2 in _LONG) if other else long1
+    if arrangement == "Gekreuzt" and (other or name not in _NO_CROSS):
+        if long1 or long2 or other:          # schräg über Kreuz, Mündungen nach oben
+            prims = (place(prims2, 0.85, 0, 0, 32, mirror=True, dh=-0.1)
+                     + place(prims, 0.85, 0, 0, -32))
+        else:                                # kompakte Symbole: als Paar wie bisher
+            arrangement = "Paar nebeneinander"
+    if arrangement == "Paar nebeneinander" and (other or name not in _NO_CROSS):
+        half = max(_width(prims), _width(prims2)) / 2 * 1.06 + 6     # mit etwas Abstand
+        f = min(0.8, 150 / (2 * half)) if (long1 or long2) else min(0.72, 120 / (2 * half))
+        tilt = -12 if long1 else 10          # Waffen: Mündungen leicht nach oben außen
+        tilt2 = -12 if long2 else 10
+        prims = place(prims2, f, -half * f, 0, -tilt2, mirror=True) + place(prims, f, half * f, 0, tilt)
     _relief(img, prims, cx, cy, s, metals[metal], k, gradient(metal))

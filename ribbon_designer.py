@@ -623,12 +623,13 @@ class BadgeEditor(ttk.Frame):
 
         y = tab(nb, "  Symbol  ")
         f.add(y, 0, "symbol", "Art", "combo", values=B.SYMBOLS)
-        f.add(y, 1, "symbol_crossed", "Gekreuzt (zweifach)", "bool")
-        f.add(y, 2, "symbol_file", "Eigenes Bild", "file")
-        f.add(y, 3, "symbol_tint", "Metall / Einfärben", "combo", values=B.TINTS)
-        f.add(y, 4, "symbol_size", "Größe", "float", lo=0.2, hi=1.6)
-        f.add(y, 5, "symbol_x", "Versatz waagerecht", "int", lo=-200, hi=200, step=2)
-        f.add(y, 6, "symbol_y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
+        f.add(y, 1, "symbol_arrangement", "Anordnung", "combo", values=B.SYMBOL_ARRANGEMENTS)
+        f.add(y, 2, "symbol2", "Zweites Symbol", "combo", values=B.SYMBOL2)
+        f.add(y, 3, "symbol_file", "Eigenes Bild", "file")
+        f.add(y, 4, "symbol_tint", "Metall / Einfärben", "combo", values=B.TINTS)
+        f.add(y, 5, "symbol_size", "Größe", "float", lo=0.2, hi=1.6)
+        f.add(y, 6, "symbol_x", "Versatz waagerecht", "int", lo=-200, hi=200, step=2)
+        f.add(y, 7, "symbol_y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
 
         t = tab(nb, "  Text  ")
         f.add(t, 0, "text", "Text", "text")
@@ -978,7 +979,7 @@ class RibbonDesigner(tk.Tk):
         it = copy.deepcopy(template)
         t = it.setdefault("type", "streifen")
         if t == "abzeichen":
-            it = {**B.default_badge(), **it}
+            it = B.upgrade({**B.default_badge(), **it})
         elif t == "streifen":
             it = {**R.default_ribbon(), **it}
         self.items.append(it)
@@ -1364,7 +1365,7 @@ class RibbonDesigner(tk.Tk):
         for it in items:
             t = it.get("type", "streifen")
             if t == "abzeichen":
-                fixed.append({**B.default_badge(), **it})
+                fixed.append(B.upgrade({**B.default_badge(), **it}))
             elif t == "bild":
                 fixed.append(it)
             else:
