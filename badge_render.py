@@ -57,6 +57,7 @@ def default_badge(name="Neues Bild-Ribbon"):
         "star_size": 1.0,
         "star_y": 0,
         "star_x": 0,
+        "star_avoid": True,
         # Symbol
         "symbol": "Keins",
         "symbol_file": "",
@@ -132,7 +133,12 @@ def _metal_shape(img, draw_fn, bbox, metal, k, details=None, shadow=True):
     grad = _metal_gradient(metal).resize((w, h), Image.BILINEAR)
     patch.paste(grad, (0, 0), mask)
     if details:
-        details(ImageDraw.Draw(patch), -x0, -y0, edge)
+        overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        details(ImageDraw.Draw(overlay), -x0, -y0, edge)
+        # Details nur innerhalb der Form, sauber überblendet
+        oa = ImageChops.multiply(overlay.getchannel("A"), grown)
+        overlay.putalpha(oa)
+        patch.alpha_composite(overlay)
     img.alpha_composite(patch, (x0, y0)) if x0 >= 0 and y0 >= 0 else _composite_clip(img, patch, x0, y0)
 
 
@@ -246,21 +252,47 @@ def _draw_wreath(img, cx, base_y, size, metal, k):
                 _draw_leaf(img, x, y, leaf_l * 0.95, leaf_w * 0.95, ang, metal, k)
             _draw_leaf(img, (x + px) / 2, (y + py) / 2, leaf_l * sc, leaf_w * sc, ang - side * 42, metal, k)
             _draw_leaf(img, (x + px) / 2, (y + py) / 2, leaf_l * sc, leaf_w * sc, ang + side * 42, metal, k)
-    bw, bh = 30 * u, 12 * u
+    _draw_bow(img, cx, base_y, u, metal, k)
+
+
+def _draw_bow(img, cx, cy, u, metal, k):
+    """Schleife, die die Zweige bindet: Knoten, zwei Schlaufen, zwei Bandenden.
+    Eine einzige Metallform, damit alles im gleichen Farbton erscheint."""
+    lw, lh = 13 * u, 7 * u      # Schlaufe
+    kr = 4.2 * u               # Knoten
+
+    def loops(d, ox, oy, fill=255, shrink=0.0):
+        for sx in (-1, 1):
+            x0 = cx + ox + sx * kr * 0.6
+            x1 = cx + ox + sx * (kr * 0.6 + lw)
+            d.ellipse([min(x0, x1) + shrink, cy + oy - lh / 2 - 1.2 * u + shrink,
+                       max(x0, x1) - shrink, cy + oy + lh / 2 - 1.2 * u - shrink], fill=fill)
+
+    def tails(d, ox, oy):
+        for sx in (-1, 1):
+            d.polygon([(cx + ox + sx * kr * 0.3, cy + oy),
+                       (cx + ox + sx * kr * 1.6, cy + oy),
+                       (cx + ox + sx * 9 * u, cy + oy + 11 * u),
+                       (cx + ox + sx * 6 * u, cy + oy + 9 * u),
+                       (cx + ox + sx * 4.5 * u, cy + oy + 12 * u)], fill=255)
 
     def shape(d, ox, oy):
-        d.rectangle([cx - bw / 2 + ox, base_y - bh / 2 + oy, cx + bw / 2 + ox, base_y + bh / 2 + oy], fill=255)
+        tails(d, ox, oy)
+        loops(d, ox, oy)
+        d.ellipse([cx + ox - kr, cy + oy - kr, cx + ox + kr, cy + oy + kr], fill=255)
 
     def det(d, ox, oy, edge):
-        d.rectangle([cx - bw * 0.14 + ox, base_y - bh / 2 + oy, cx + bw * 0.14 + ox, base_y + bh / 2 + oy],
-                    fill=METALS[metal][0] + (230,))
+        # Öffnungen der Schlaufen und Kontur des Knotens
         for sx in (-1, 1):
-            d.line([(cx + sx * bw * 0.14 + ox, base_y - bh / 2 + oy), (cx + sx * bw * 0.14 + ox, base_y + bh / 2 + oy)],
-                   fill=edge + (200,), width=max(int(k * 0.6), 1))
-        d.rectangle([cx - bw / 2 + ox, base_y - bh / 2 + oy, cx - bw * 0.3 + ox, base_y + bh / 2 + oy],
-                    fill=(0, 0, 0, 60))
+            x0 = cx + ox + sx * (kr * 0.6 + lw * 0.25)
+            x1 = cx + ox + sx * (kr * 0.6 + lw * 0.8)
+            d.ellipse([min(x0, x1), cy + oy - lh * 0.22 - 1.2 * u, max(x0, x1), cy + oy + lh * 0.22 - 1.2 * u],
+                      outline=edge + (200,), width=max(int(k * 0.7), 1))
+        d.ellipse([cx + ox - kr, cy + oy - kr, cx + ox + kr, cy + oy + kr], outline=edge + (220,),
+                  width=max(int(k * 0.8), 1))
 
-    _metal_shape(img, shape, (cx - bw / 2, base_y - bh / 2, cx + bw / 2, base_y + bh / 2), metal, k, det)
+    _metal_shape(img, shape, (cx - kr - lw - 2 * u, cy - lh - 2 * u, cx + kr + lw + 2 * u, cy + 13 * u),
+                 metal, k, det)
 
 
 def _draw_oak_cluster(img, cx, cy, size, metal, k):
@@ -539,6 +571,72 @@ def _fabric(img, strength, k, style="Seide"):
 
 
 # --------------------------------------------------------------- Haupt
+def _star_positions(layout, n, r, oy, scx2, x0, x1, H):
+    pts = []
+    if layout == "Reihe":
+        gap = r * 2.3
+        pts = [(scx2 + (i - (n - 1) / 2) * gap, H / 2 + oy) for i in range(n)]
+    elif layout == "1 oben, 2 unten":
+        rows, i, row = [], 0, 1
+        while i < n:
+            rows.append(min(row, n - i))
+            i += row
+            row += 1
+        top = H / 2 - (len(rows) - 1) * r * 1.0 + oy
+        for ri, cnt in enumerate(rows):
+            for j in range(cnt):
+                pts.append((scx2 + (j - (cnt - 1) / 2) * r * 2.2, top + ri * r * 2.0))
+    elif layout == "Links und rechts":
+        per = max(1, math.ceil(n / 2))
+        for side in (-1, 1):
+            for j in range(per):
+                col = j % 2
+                x = (x0 + r * (1.8 + col * 2.1)) if side < 0 else (x1 - r * (1.8 + col * 2.1))
+                y = H / 2 + (j - (per - 1) / 2) * (H * 0.75 / max(per, 1)) + oy
+                pts.append((x, y))
+    elif layout == "Kreis (Europa)":
+        R = H * 0.33
+        for i in range(n):
+            a = math.radians(-90 + i * 360 / n)
+            pts.append((scx2 + R * math.cos(a), H / 2 + oy + R * math.sin(a)))
+    elif layout == "Unter dem Kranz":
+        gap = r * 2.4
+        pts = [(scx2 + (i - (n - 1) / 2) * gap, H * 0.86 + oy) for i in range(n)]
+    return pts
+
+
+def _overlap(pts, r, wmask):
+    """Anteil der Sternflächen, der auf dem Kranz liegt."""
+    if wmask is None:
+        return 0.0
+    hits = total = 0
+    for x, y in pts:
+        rr = r * 0.85 / 4
+        box = (int(x / 4 - rr), int(y / 4 - rr), int(x / 4 + rr) + 1, int(y / 4 + rr) + 1)
+        crop = wmask.crop(box)
+        hist = crop.histogram()
+        hits += hist[255]
+        total += max(sum(hist), 1)
+    return hits / max(total, 1)
+
+
+def _fit_stars(layout, n, r, oy, scx2, x0, x1, H, k, wmask, auto=True):
+    pts = _star_positions(layout, n, r, oy, scx2, x0, x1, H)
+    if not auto or wmask is None or _overlap(pts, r, wmask) < 0.01:
+        return pts, r
+    best = (_overlap(pts, r, wmask), pts, r)
+    for f in (0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55):
+        for dy in (0, -4, -8, -12, -16, 4, 8):
+            rr = r * f
+            p = _star_positions(layout, n, rr, oy + dy * k, scx2, x0, x1, H)
+            ov = _overlap(p, rr, wmask)
+            if ov < 0.01:
+                return p, rr
+            if ov < best[0]:
+                best = (ov, p, rr)
+    return best[1], best[2]
+
+
 def render_badge(item, scale=1, base_dir=""):
     """Gibt ein RGBA-Bild zurück, Größe 440*scale × 152*scale."""
     k = scale * SS
@@ -552,8 +650,15 @@ def render_badge(item, scale=1, base_dir=""):
     # Kranz
     wreath = item.get("wreath", False)
     wsize = float(item.get("wreath_size", 1.0))
+    wmask = None
     if wreath:
-        _draw_wreath(img, cx, H * 0.78 + float(item.get("wreath_y", 0)) * k, wsize, item.get("wreath_metal", "Gold"), k)
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        _draw_wreath(layer, cx, H * 0.78 + float(item.get("wreath_y", 0)) * k, wsize,
+                     item.get("wreath_metal", "Gold"), k)
+        img.alpha_composite(layer)
+        # Belegte Fläche des Kranzes (etwas Abstand), damit Sterne ihm ausweichen
+        wmask = layer.getchannel("A").point(lambda v: 255 if v > 60 else 0)
+        wmask = wmask.resize((W // 4, H // 4), Image.BILINEAR).point(lambda v: 255 if v > 20 else 0)
 
     # Symbol
     sym = item.get("symbol", "Keins")
@@ -580,36 +685,8 @@ def render_badge(item, scale=1, base_dir=""):
         oy = float(item.get("star_y", 0)) * k
         scx2 = cx + float(item.get("star_x", 0)) * k
         layout = item.get("star_layout", "Reihe")
-        pts = []
-        if layout == "Reihe":
-            gap = r * 2.3
-            pts = [(scx2 + (i - (n - 1) / 2) * gap, H / 2 + oy) for i in range(n)]
-        elif layout == "1 oben, 2 unten":
-            rows, i, row = [], 0, 1
-            while i < n:
-                rows.append(min(row, n - i))
-                i += row
-                row += 1
-            top = H / 2 - (len(rows) - 1) * r * 1.0 + oy
-            for ri, cnt in enumerate(rows):
-                for j in range(cnt):
-                    pts.append((scx2 + (j - (cnt - 1) / 2) * r * 2.2, top + ri * r * 2.0))
-        elif layout == "Links und rechts":
-            per = max(1, math.ceil(n / 2))
-            for side in (-1, 1):
-                for j in range(per):
-                    col = j % 2
-                    x = (x0 + r * (1.8 + col * 2.1)) if side < 0 else (x1 - r * (1.8 + col * 2.1))
-                    y = H / 2 + (j - (per - 1) / 2) * (H * 0.75 / max(per, 1)) + oy
-                    pts.append((x, y))
-        elif layout == "Kreis (Europa)":
-            R = H * 0.33
-            for i in range(n):
-                a = math.radians(-90 + i * 360 / n)
-                pts.append((scx2 + R * math.cos(a), H / 2 + oy + R * math.sin(a)))
-        elif layout == "Unter dem Kranz":
-            gap = r * 2.4
-            pts = [(scx2 + (i - (n - 1) / 2) * gap, H * 0.86 + oy) for i in range(n)]
+        pts, r = _fit_stars(layout, n, r, oy, scx2, x0, x1, H, k, wmask,
+                            auto=item.get("star_avoid", True))
         for x, y in pts:
             _draw_star(img, x, y, r, metal, k)
 

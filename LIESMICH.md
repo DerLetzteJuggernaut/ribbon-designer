@@ -21,11 +21,16 @@ Für Bild-Ribbons und Ordensbänder wählbar (Reiter „Textur“), mit Stärke-
 Seide (feine Rippen), Grosgrain (grobe Rippen), Satin (glatt mit Glanz), Samt (weich, matt),
 Leinen (Kreuzgewebe), Köper (diagonal), Glatt. Ordensbänder haben zusätzlich „Standard“.
 
+## Streifen bearbeiten
+Die Streifen erscheinen als Balken: klicken = auswählen, ziehen = verschieben, Kante ziehen = Breite ändern,
+Doppelklick = Farbe. Dazu Schnellfarben, „＋ Links/Rechts“, „Gleich breit“ und fertige Muster.
+
 ## Drei Arten von Einträgen
 - **Bild-Ribbon** (440×152, Export bis 1320×456) im Stil der Clan-Entwürfe:
   - Grund aus Streifen (senkrecht oder waagerecht, spiegelbar), Effekte Strahlen/Verlauf, Abdunklung am Rand
   - Seitenrand in frei wählbarer Farbe, schwarze und goldene Linie, Goldleisten oben/unten
-  - Eichenlaubkranz (Gold, Silber, Bronze), Größe und Höhe einstellbar
+  - Eichenlaubkranz mit Schleife (Gold, Silber, Bronze), Größe und Höhe einstellbar
+  - Sterne weichen dem Kranz automatisch aus (werden bei Bedarf kleiner oder rücken nach oben)
   - Sterne: Reihe, „1 oben, 2 unten“, links und rechts, Kreis (Europasterne), unter dem Kranz
   - Symbol: rotes Kreuz, großer Stern, Eichenlaub-Zweig oder **eigenes Bild** (PNG, auf Wunsch gold/silber eingefärbt)
   - Text (z. B. „TK“ links und rechts, „1000 M“), Farbe, Größe, Position

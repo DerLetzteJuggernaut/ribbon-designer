@@ -102,120 +102,279 @@ def checker(w, h, dark=True, size=12):
 
 
 # ======================================================== Bausteine
+PALETTE = ["#003399", "#1c2f6b", "#ffffff", "#000000", "#d4af37", "#4b5320", "#2e6b3a",
+           "#800020", "#c0392b", "#ff8000", "#5b2a86", "#8a8f98"]
+
+PATTERNS = {
+    "Einfarbig": [("#4b5320", 1)],
+    "Rand + Mitte": [("#003399", 1), ("#ffffff", 4)],
+    "Drei Streifen": [("#1c2f6b", 1), ("#ffffff", 1), ("#c0392b", 1)],
+    "Fünf Streifen": [("#1c2f6b", 2), ("#ffffff", 1), ("#c0392b", 3), ("#ffffff", 1), ("#1c2f6b", 2)],
+    "Mittelstreifen": [("#4b5320", 5), ("#d4af37", 1), ("#4b5320", 5)],
+    "Feine Linien": [("#4b5320", 6), ("#d4af37", 1), ("#4b5320", 2), ("#d4af37", 1), ("#4b5320", 2),
+                     ("#d4af37", 1), ("#4b5320", 6)],
+}
+
+
 class StripeList(ttk.Frame):
-    """Bearbeitbare Liste von Streifen {color, width}."""
+    """Streifen-Editor als Balken.
+    Klicken = auswählen · Ziehen = verschieben · Kante ziehen = Breite ändern · Doppelklick = Farbe."""
+
+    BAR_H = 56
+    EDGE = 6
 
     def __init__(self, master, on_change, max_width=40):
         super().__init__(master)
         self.on_change = on_change
-        self.max_width = max_width
         self.stripes: list = []
-        holder = ttk.Frame(self)
-        holder.pack(fill="x")
-        self.cv = tk.Canvas(holder, highlightthickness=0, borderwidth=0, height=10)
-        self.sb = ttk.Scrollbar(holder, orient="vertical", command=self.cv.yview)
-        self.cv.configure(yscrollcommand=self.sb.set)
-        self.cv.pack(side="left")
-        self.rows = ttk.Frame(self.cv)
-        self.cv.create_window((0, 0), window=self.rows, anchor="nw")
-        self.rows.bind("<Configure>", lambda e: self._fit())
-        self.cv.bind("<Enter>", lambda e: self.cv.bind_all("<MouseWheel>", self._wheel))
-        self.cv.bind("<Leave>", lambda e: self.cv.unbind_all("<MouseWheel>"))
-        ttk.Button(self, text="＋  Streifen hinzufügen", command=self.add).pack(anchor="w", pady=(8, 0))
+        self.mirror_fn = lambda: False
+        self.sel = 0
+        self.drag = None
+        self.bar = tk.Canvas(self, height=self.BAR_H, width=560, highlightthickness=0, cursor="hand2")
+        self.bar.grid(row=0, column=0, columnspan=2, sticky="ew")
+        self.bar.bind("<Configure>", lambda e: self.redraw())
+        self.bar.bind("<Button-1>", self._down)
+        self.bar.bind("<B1-Motion>", self._motion)
+        self.bar.bind("<ButtonRelease-1>", self._up)
+        self.bar.bind("<Double-Button-1>", lambda e: self.pick())
+        self.bar.bind("<Motion>", self._hover)
+        ttk.Label(self, text="Klicken = auswählen · Ziehen = verschieben · Kante ziehen = Breite · "
+                             "Doppelklick = Farbe", style="Hint.TLabel").grid(row=1, column=0, columnspan=2,
+                                                                                sticky="w", pady=(4, 8))
+        # ausgewählter Streifen
+        sel = ttk.Frame(self)
+        sel.grid(row=2, column=0, columnspan=2, sticky="w")
+        ttk.Label(sel, text="Ausgewählt").pack(side="left", padx=(0, 8))
+        self.swatch = tk.Label(sel, width=4, cursor="hand2", highlightthickness=1, highlightbackground="#888")
+        self.swatch.pack(side="left", fill="y")
+        self.swatch.bind("<Button-1>", lambda e: self.pick())
+        self.hex = tk.StringVar()
+        ent = ttk.Entry(sel, textvariable=self.hex, width=9)
+        ent.pack(side="left", padx=6)
+        ent.bind("<Return>", lambda e: self.set_hex())
+        ent.bind("<FocusOut>", lambda e: self.set_hex())
+        ttk.Label(sel, text="Breite").pack(side="left", padx=(10, 4))
+        self.width = tk.StringVar()
+        sp = ttk.Spinbox(sel, from_=1, to=400, textvariable=self.width, width=5, command=self.set_width)
+        sp.pack(side="left")
+        sp.bind("<Return>", lambda e: self.set_width())
+        sp.bind("<FocusOut>", lambda e: self.set_width())
+        # Schnellfarben
+        pal = ttk.Frame(self)
+        pal.grid(row=3, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        ttk.Label(pal, text="Schnellfarben").pack(side="left", padx=(0, 8))
+        for c in PALETTE:
+            l = tk.Label(pal, width=2, background=c, cursor="hand2", highlightthickness=1,
+                         highlightbackground="#888")
+            l.pack(side="left", padx=2)
+            l.bind("<Button-1>", lambda e, c=c: self.set_color(c))
+        # Aktionen
+        act = ttk.Frame(self)
+        act.grid(row=4, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        for txt, cmd in (("＋ Links", lambda: self.insert(0)), ("＋ Rechts", lambda: self.insert(1)),
+                         ("◀", lambda: self.move(-1)), ("▶", lambda: self.move(1)),
+                         ("Löschen", self.delete), ("Gleich breit", self.equalize)):
+            ttk.Button(act, text=txt, command=cmd, width=len(txt) + 2 if len(txt) > 1 else 3)\
+                .pack(side="left", padx=2)
+        ttk.Label(act, text="Muster").pack(side="left", padx=(14, 4))
+        self.pattern = tk.StringVar(value="")
+        cb = ttk.Combobox(act, textvariable=self.pattern, values=list(PATTERNS), state="readonly", width=15)
+        cb.pack(side="left")
+        cb.bind("<<ComboboxSelected>>", lambda e: self.apply_pattern())
 
-    MAX_H = 225
-
-    def _fit(self):
-        w, h = self.rows.winfo_reqwidth(), self.rows.winfo_reqheight()
-        try:
-            bg = ttk.Style().lookup("TFrame", "background")
-            self.cv.configure(background=bg)
-        except tk.TclError:
-            pass
-        self.cv.configure(width=w, height=min(h, self.MAX_H), scrollregion=(0, 0, w, h))
-        if h > self.MAX_H:
-            self.sb.pack(side="left", fill="y", padx=(4, 0))
-        else:
-            self.sb.pack_forget()
-
-    def _wheel(self, e):
-        self.cv.yview_scroll(int(-e.delta / 120), "units")
-
-    def bind_list(self, stripes):
+    # ---------------------------------------------------------- Daten
+    def bind_list(self, stripes, mirror_fn=None):
         self.stripes = stripes
-        self.rebuild()
+        if mirror_fn:
+            self.mirror_fn = mirror_fn
+        self.sel = min(self.sel, len(stripes) - 1)
+        self.pattern.set("")
+        self.refresh()
 
-    def rebuild(self):
-        for w in self.rows.winfo_children():
-            w.destroy()
-        for i, st in enumerate(self.stripes):
-            sw = tk.Label(self.rows, width=3, background=st["color"], relief="flat", cursor="hand2",
-                          highlightthickness=1, highlightbackground="#888")
-            sw.grid(row=i, column=0, padx=(0, 6), pady=3, sticky="ns")
-            sw.bind("<Button-1>", lambda e, i=i: self.pick(i))
-            ent = ttk.Entry(self.rows, width=9)
-            ent.insert(0, st["color"])
-            ent.grid(row=i, column=1, padx=2)
-            ent.bind("<FocusOut>", lambda e, i=i, w=ent: self.set_hex(i, w.get()))
-            ent.bind("<Return>", lambda e, i=i, w=ent: self.set_hex(i, w.get()))
-            var = tk.IntVar(value=st["width"])
-            ttk.Spinbox(self.rows, from_=1, to=self.max_width, textvariable=var, width=4)\
-                .grid(row=i, column=2, padx=4)
-            var.trace_add("write", lambda *_, i=i, v=var: self.set_width(i, v))
-            for c, (txt, cmd) in enumerate((("↑", lambda i=i: self.move(i, -1)),
-                                            ("↓", lambda i=i: self.move(i, 1)),
-                                            ("✕", lambda i=i: self.delete(i)))):
-                ttk.Button(self.rows, text=txt, width=3, command=cmd).grid(row=i, column=3 + c, padx=1)
+    def refresh(self):
+        self.redraw()
+        if self.stripes:
+            st = self.stripes[self.sel]
+            self.swatch.config(background=st["color"])
+            self.hex.set(st["color"])
+            self.width.set(str(st["width"]))
 
-    def set_hex(self, i, val):
-        val = val.strip()
-        if not val.startswith("#"):
-            val = "#" + val
-        if len(val) != 7 or i >= len(self.stripes):
+    def changed(self):
+        self.refresh()
+        self.on_change()
+
+    # ---------------------------------------------------------- Zeichnen
+    def _layout(self):
+        """Pixelgrenzen der bearbeitbaren Streifen (+ gespiegelter Teil)."""
+        W = max(self.bar.winfo_width(), 200)
+        st = self.stripes
+        mirrored = st[-2::-1] if self.mirror_fn() and len(st) > 1 else []
+        total = sum(s["width"] for s in st) + sum(s["width"] for s in mirrored)
+        scale = (W - 2) / max(total, 1)
+        xs, x = [], 1.0
+        for s in st:
+            xs.append((x, x + s["width"] * scale))
+            x += s["width"] * scale
+        mx = []
+        for s in mirrored:
+            mx.append((x, x + s["width"] * scale, s["color"]))
+            x += s["width"] * scale
+        return xs, mx, scale
+
+    def redraw(self):
+        c = self.bar
+        c.delete("all")
+        if not self.stripes:
             return
+        xs, mx, _ = self._layout()
+        H = self.BAR_H
+        for i, (a, b) in enumerate(xs):
+            c.create_rectangle(a, 0, b, H, fill=self.stripes[i]["color"], outline="")
+        for a, b, col in mx:
+            c.create_rectangle(a, 8, b, H - 8, fill=col, outline="")
+        if mx:
+            a0, b1 = mx[0][0], mx[-1][1]
+            c.create_line(a0, 0, a0, H, fill="#3b82f6", width=2, dash=(4, 3))
+            t = c.create_text((a0 + b1) / 2, H / 2, text="gespiegelt (automatisch)", fill="#ffffff",
+                              font=(FONT, 8, "bold"))
+            bb = c.bbox(t)
+            r = c.create_rectangle(bb[0] - 6, bb[1] - 2, bb[2] + 6, bb[3] + 2, fill="#202226", outline="")
+            c.tag_raise(t, r)
+        for a, b in xs[1:]:
+            c.create_line(a, 0, a, H, fill="#000000")
+            c.create_line(a, H / 2 - 6, a, H / 2 + 6, fill="#ffffff", width=3)
+        a, b = xs[self.sel]
+        c.create_rectangle(a + 1, 1, b - 1, H - 1, outline="#3b82f6", width=3)
+        c.create_rectangle(a + 4, 4, b - 4, H - 4, outline="#ffffff", width=1)
+
+    # ---------------------------------------------------------- Maus
+    def _hit(self, x):
+        xs, _, _ = self._layout()
+        for i in range(1, len(xs)):
+            if abs(x - xs[i][0]) <= self.EDGE:
+                return "edge", i
+        for i, (a, b) in enumerate(xs):
+            if a <= x < b:
+                return "stripe", i
+        return None, None
+
+    def _hover(self, e):
+        kind, _ = self._hit(e.x)
+        self.bar.config(cursor="sb_h_double_arrow" if kind == "edge" else "hand2")
+
+    def _normalize(self):
+        tot = sum(s["width"] for s in self.stripes)
+        if tot < 120:
+            f = max(1, round(120 / tot))
+            for s in self.stripes:
+                s["width"] *= f
+
+    def _down(self, e):
+        kind, i = self._hit(e.x)
+        if kind == "edge":
+            self._normalize()
+            self.drag = ("edge", i, self.stripes[i - 1]["width"] + self.stripes[i]["width"])
+        elif kind == "stripe":
+            self.sel = i
+            self.drag = ("move", i, e.x)
+            self.refresh()
+
+    def _motion(self, e):
+        if not self.drag:
+            return
+        xs, _, scale = self._layout()
+        if self.drag[0] == "edge":
+            _, i, pair = self.drag
+            left = xs[i - 1][0]
+            w = int(round((e.x - left) / scale))
+            w = max(1, min(pair - 1, w))
+            self.stripes[i - 1]["width"] = w
+            self.stripes[i]["width"] = pair - w
+            self.sel = i - 1
+            self.refresh()
+            self.on_change()
+        else:
+            i = self.sel
+            if i > 0 and e.x < (xs[i - 1][0] + xs[i - 1][1]) / 2:
+                self._swap(i, i - 1)
+            elif i < len(xs) - 1 and e.x > (xs[i + 1][0] + xs[i + 1][1]) / 2:
+                self._swap(i, i + 1)
+
+    def _up(self, e):
+        self.drag = None
+
+    def _swap(self, i, j):
+        self.stripes[i], self.stripes[j] = self.stripes[j], self.stripes[i]
+        self.sel = j
+        self.changed()
+
+    # ---------------------------------------------------------- Aktionen
+    def pick(self):
+        if not self.stripes:
+            return
+        c = colorchooser.askcolor(color=self.stripes[self.sel]["color"], title="Streifenfarbe wählen")
+        if c and c[1]:
+            self.set_color(c[1])
+
+    def set_color(self, col):
+        if self.stripes:
+            self.stripes[self.sel]["color"] = col.lower()
+            self.changed()
+
+    def set_hex(self):
+        v = self.hex.get().strip()
+        if not v.startswith("#"):
+            v = "#" + v
         try:
-            int(val[1:], 16)
+            if len(v) == 7:
+                int(v[1:], 16)
+                if v.lower() != self.stripes[self.sel]["color"]:
+                    self.set_color(v)
+        except ValueError:
+            pass
+
+    def set_width(self):
+        try:
+            v = max(1, int(float(self.width.get())))
         except ValueError:
             return
-        if self.stripes[i]["color"] != val.lower():
-            self.stripes[i]["color"] = val.lower()
-            self.rebuild()
-            self.on_change()
+        if self.stripes and v != self.stripes[self.sel]["width"]:
+            self.stripes[self.sel]["width"] = v
+            self.changed()
 
-    def set_width(self, i, var):
-        try:
-            v = int(var.get())
-        except (tk.TclError, ValueError):
+    def insert(self, side):
+        if len(self.stripes) >= 20:
             return
-        if i < len(self.stripes):
-            self.stripes[i]["width"] = max(1, v)
-            self.on_change()
+        cur = self.stripes[self.sel]
+        new = {"color": "#ffffff" if cur["color"] != "#ffffff" else "#000000", "width": cur["width"]}
+        pos = self.sel + side
+        self.stripes.insert(pos, new)
+        self.sel = pos
+        self.changed()
 
-    def pick(self, i):
-        c = colorchooser.askcolor(color=self.stripes[i]["color"], title="Farbe wählen")
-        if c and c[1]:
-            self.stripes[i]["color"] = c[1]
-            self.rebuild()
-            self.on_change()
-
-    def add(self):
-        if len(self.stripes) < 16:
-            self.stripes.append({"color": "#ffffff", "width": 1})
-            self.rebuild()
-            self.on_change()
-
-    def delete(self, i):
-        if len(self.stripes) > 1:
-            self.stripes.pop(i)
-            self.rebuild()
-            self.on_change()
-
-    def move(self, i, d):
-        j = i + d
+    def move(self, d):
+        j = self.sel + d
         if 0 <= j < len(self.stripes):
-            self.stripes[i], self.stripes[j] = self.stripes[j], self.stripes[i]
-            self.rebuild()
-            self.on_change()
+            self._swap(self.sel, j)
+
+    def delete(self):
+        if len(self.stripes) > 1:
+            self.stripes.pop(self.sel)
+            self.sel = max(0, self.sel - 1)
+            self.changed()
+
+    def equalize(self):
+        for s in self.stripes:
+            s["width"] = 1
+        self.changed()
+
+    def apply_pattern(self):
+        pat = PATTERNS.get(self.pattern.get())
+        if not pat:
+            return
+        self.stripes[:] = [{"color": c, "width": w} for c, w in pat]
+        self.sel = 0
+        self.changed()
 
 
 class Form:
@@ -347,10 +506,10 @@ class StripeEditor(ttk.Frame):
         nb = ttk.Notebook(self)
         nb.pack(fill="both", expand=True)
         t1 = tab(nb, "  Streifen  ")
-        ttk.Label(t1, text="Von außen nach innen. Spiegeln macht das Band symmetrisch, der letzte Streifen "
-                           "ist dann die Mitte.", style="Hint.TLabel").pack(anchor="w", pady=(0, 8))
+        ttk.Label(t1, text="Von links nach rechts. Mit „Spiegeln“ gibst du nur die linke Hälfte ein, "
+                           "der letzte Streifen ist dann die Mitte.", style="Hint.TLabel").pack(anchor="w", pady=(0, 8))
         self.stripes = StripeList(t1, on_change, max_width=20)
-        self.stripes.pack(anchor="w")
+        self.stripes.pack(fill="x")
         self.mirror = tk.BooleanVar()
         ttk.Checkbutton(t1, text="Spiegeln", variable=self.mirror, command=self._mirror,
                         style="Switch.TCheckbutton" if sv_ttk else "TCheckbutton").pack(anchor="w", pady=8)
@@ -367,33 +526,38 @@ class StripeEditor(ttk.Frame):
     def _mirror(self):
         if self.item is not None:
             self.item["mirror"] = bool(self.mirror.get())
+            self.stripes.redraw()
             self.on_change()
 
     def load(self, item):
         self.item = item
         self.mirror.set(item.get("mirror", True))
-        self.stripes.bind_list(item["stripes"])
+        self.stripes.bind_list(item["stripes"], lambda: bool(item.get("mirror", True)))
         self.form.load(item)
 
 
 class BadgeEditor(ttk.Frame):
     def __init__(self, master, on_change):
         super().__init__(master)
-        self.form = f = Form(on_change)
+        self.form = f = Form(lambda: (self.stripes.redraw(), on_change()))
         nb = ttk.Notebook(self)
         nb.pack(fill="both", expand=True)
 
         g = tab(nb, "  Grund  ")
-        left, right = ttk.Frame(g), ttk.Frame(g)
-        left.grid(row=0, column=0, sticky="nw", padx=(0, 30))
-        right.grid(row=0, column=1, sticky="nw")
-        ttk.Label(left, text="Streifen", style="Section.TLabel").pack(anchor="w", pady=(0, 6))
-        self.stripes = StripeList(left, on_change)
-        self.stripes.pack(anchor="w")
-        f.add(right, 0, "bg_vertical", "Senkrechte Streifen", "bool")
-        f.add(right, 1, "bg_mirror", "Spiegeln", "bool")
-        f.add(right, 2, "bg_effect", "Effekt", "combo", values=B.BG_EFFECTS)
-        f.add(right, 3, "bg_vignette", "Abdunklung am Rand", "float")
+        self.stripes = StripeList(g, None)
+        self.stripes.on_change = on_change
+        self.stripes.grid(row=0, column=0, sticky="ew")
+        g.columnconfigure(0, weight=1)
+        opts = ttk.Frame(g)
+        opts.grid(row=1, column=0, sticky="w", pady=(14, 0))
+        for i, (key, label, kind, kw) in enumerate((
+                ("bg_vertical", "Senkrecht", "bool", {}),
+                ("bg_mirror", "Spiegeln", "bool", {}),
+                ("bg_effect", "Effekt", "combo", {"values": B.BG_EFFECTS, "width": 17}),
+                ("bg_vignette", "Abdunklung", "float", {}))):
+            sub = ttk.Frame(opts)
+            sub.grid(row=0, column=i, padx=(0, 26), sticky="w")
+            f.add(sub, 0, key, label, kind, **kw)
 
         r = tab(nb, "  Rand  ")
         f.add(r, 0, "edge_color", "Farbe", "color")
@@ -440,7 +604,7 @@ class BadgeEditor(ttk.Frame):
 
     def load(self, item):
         self.form.item = None
-        self.stripes.bind_list(item["bg_stripes"])
+        self.stripes.bind_list(item["bg_stripes"], lambda: bool(item.get("bg_mirror", False)))
         self.form.load(item)
 
 
