@@ -1,0 +1,25 @@
+name: Windows-EXE bauen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Abhängigkeiten installieren
+        run: python -m pip install --upgrade pillow sv-ttk pyinstaller
+      - name: Kurztest (Rendern ohne Fenster)
+        run: python -c "import badge_render as B, ribbon_render as R; [B.render_badge(v,1) for v in B.presets().values()]; [R.render_ribbon(v,2) for v in R.PRESETS.values()]; print('ok')"
+      - name: EXE bauen
+        run: python -m PyInstaller --noconfirm --onefile --windowed --name RibbonDesigner --add-data "vorlagen;vorlagen" --collect-data sv_ttk ribbon_designer.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RibbonDesigner-exe
+          path: dist/RibbonDesigner.exe

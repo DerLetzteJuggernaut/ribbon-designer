@@ -1,0 +1,46 @@
+# Ribbon Designer – Ribbons für den Clan
+
+Windows-Programm zum Gestalten von Clan-Ribbons, Export als PNG für die Website.
+
+## Starten
+1. Python 3 für Windows installieren: https://www.python.org/downloads/
+   (beim Installieren den Haken **„Add python.exe to PATH“** setzen)
+2. `start.bat` doppelklicken. Beim ersten Start werden Pillow und sv-ttk (modernes Design) automatisch installiert.
+
+## Eigene .exe bauen
+`build_exe.bat` doppelklicken. Danach liegt `dist\RibbonDesigner.exe` bereit (inkl. Vorlagen),
+die man ohne Python weitergeben kann.
+
+## Oberfläche
+- Modernes Windows-11-Design (sv-ttk) mit **Hell/Dunkel**-Umschalter oben rechts (wird gemerkt)
+- Links die Einträge mit Vorschaubildern, in der Mitte die große Vorschau, darunter die Einstellungen in Reitern
+- Ohne sv-ttk startet das Programm im normalen Windows-Design
+
+## Texturen
+Für Bild-Ribbons und Ordensbänder wählbar (Reiter „Textur“), mit Stärke-Regler:
+Seide (feine Rippen), Grosgrain (grobe Rippen), Satin (glatt mit Glanz), Samt (weich, matt),
+Leinen (Kreuzgewebe), Köper (diagonal), Glatt. Ordensbänder haben zusätzlich „Standard“.
+
+## Drei Arten von Einträgen
+- **Bild-Ribbon** (440×152, Export bis 1320×456) im Stil der Clan-Entwürfe:
+  - Grund aus Streifen (senkrecht oder waagerecht, spiegelbar), Effekte Strahlen/Verlauf, Abdunklung am Rand
+  - Seitenrand in frei wählbarer Farbe, schwarze und goldene Linie, Goldleisten oben/unten
+  - Eichenlaubkranz (Gold, Silber, Bronze), Größe und Höhe einstellbar
+  - Sterne: Reihe, „1 oben, 2 unten“, links und rechts, Kreis (Europasterne), unter dem Kranz
+  - Symbol: rotes Kreuz, großer Stern, Eichenlaub-Zweig oder **eigenes Bild** (PNG, auf Wunsch gold/silber eingefärbt)
+  - Text (z. B. „TK“ links und rechts, „1000 M“), Farbe, Größe, Position
+- **Ordensband**: klassische Bandschnalle aus Streifen mit Sternen/Eichenlaub
+- **Bild**: fertiges PNG, z. B. die 34 Entwürfe im Ordner `vorlagen`
+
+## Vorlagen
+Menü „Vorlagen“:
+- *Bild-Ribbons (bearbeitbar)*: Kampagne, Teamkill, Stunden 100–2000, Kampfsanitäter (0/1/2 Sterne),
+  Hervorragende Dienste, Ausbilder Stufe 1–5, ein pompöser Leerrahmen
+- *Fertige Entwürfe (Bilder)*: alle Stoff-Ribbons aus dem bisherigen Chat
+- *Ordensbänder*: vier Beispiel-Bandschnallen
+
+## Leiste und Export
+- Reihenfolge in der Liste = Rang; unvollständige Reihe oben mittig; Bänder pro Reihe einstellbar
+- Alle Arten lassen sich in einer Leiste mischen
+- Export: aktueller Eintrag, alle einzeln, ganze Leiste (PNG, transparenter Hintergrund)
+- Projekt speichern/öffnen als `.ribbons.json`
