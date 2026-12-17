@@ -888,7 +888,7 @@ def presets():
     red = [{"color": "#5a0f14", "width": 36}, {"color": "#d4af37", "width": 4}, {"color": "#7a1820", "width": 20}]
     out["Infanterie (gekreuzte Gewehre)"] = _b(bg_mirror=True, name="Infanterie", bg_stripes=olive, symbol="Schütze (Gewehr)",
                                                symbol_crossed=True, symbol_tint="Gold", edge_color="#1d2612")
-    out["Scharfschütze"] = _b(bg_mirror=True, name="Scharfschütze", bg_stripes=olive, symbol="Scharfschütze", symbol_tint="Silber", symbol_size=0.85,
+    out["Scharfschütze"] = _b(bg_mirror=True, name="Scharfschütze", bg_stripes=olive, symbol="Scharfschütze", symbol_tint="Silber", symbol_size=0.68,
                               symbol_y=-6, wreath=True, wreath_style="Lorbeer – Schwingen", wreath_metal="Silber",
                               edge_color="#1d2612")
     out["Panzerabwehr"] = _b(bg_mirror=True, name="Panzerabwehr", bg_stripes=red, symbol="Panzerabwehr (RPG)", symbol_crossed=True,
