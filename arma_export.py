@@ -322,7 +322,7 @@ def export_arma3(entries, folder, target, prefix="EUDEF", author="", tool=None, 
     listed = [(cls, n, f, "") for cls, (n, f) in sorted(index.items())]
 
     with open(os.path.join(root, "config.cpp"), "w", encoding="utf-8") as fh:
-        fh.write(f"// Erstellt mit Ribbon Designer\n// Ordner \"{addon}\" mit dem Addon Builder (Arma 3 Tools) "
+        fh.write(f"// Erstellt mit Ribbon Designer (© 2026 sir_calcifer, Discord)\n// Ordner \"{addon}\" mit dem Addon Builder (Arma 3 Tools) "
                  f"zu {addon}.pbo packen.\n\n")
         fh.write(f"class CfgPatches\n{{\n    class {pre}_Ribbons\n    {{\n        name = \"{esc(pre)} Ribbons\";\n"
                  f"        author = \"{auth}\";\n        units[] = {{}};\n        weapons[] = {{}};\n"

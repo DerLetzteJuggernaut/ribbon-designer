@@ -37,11 +37,18 @@ APP_TITLE = "Ribbon Designer"
 CLAN_NAME = "EUDEF"
 CLAN_URL = "https://portal.eudef.eu/"
 CREDIT = f"Ursprünglich entwickelt für die {CLAN_NAME}"   # Metadaten (fest)
+AUTHOR = "sir_calcifer"                                     # Ersteller (Discord-Name)
+COPYRIGHT = f"© 2026 {AUTHOR}"
 
 
 def credit():
     """Hinweis auf die EUDEF in der eingestellten Sprache."""
     return T("Ursprünglich entwickelt für die {clan}").format(clan=CLAN_NAME)
+
+
+def made_by():
+    """Copyright und Ersteller mit Discord-Namen."""
+    return T("{copyright} · Erstellt von {author} (Discord)").format(copyright=COPYRIGHT, author=AUTHOR)
 
 
 try:  # beim GitHub-Build erzeugt
@@ -84,6 +91,7 @@ def save_png(img, path):
     from PIL import PngImagePlugin
     info = PngImagePlugin.PngInfo()
     info.add_text("Software", f"{APP_TITLE} – {CREDIT} ({CLAN_URL})")
+    info.add_text("Copyright", f"Ribbon Designer {COPYRIGHT} (Discord: {AUTHOR})")
     img.save(path, pnginfo=info)
 
 
@@ -1114,6 +1122,7 @@ class RibbonDesigner(tk.Tk):
                          padding=(16, 4))
         link.pack(side="right")
         link.bind("<Button-1>", lambda e: webbrowser.open(CLAN_URL))
+        ttk.Label(foot, text=made_by() + "   ·", style="Hint.TLabel").pack(side="right")
         self.status = ttk.Label(foot, text="", style="Hint.TLabel", padding=(16, 4))
         self.status.pack(side="left", fill="x", expand=True)
 
@@ -1279,7 +1288,8 @@ class RibbonDesigner(tk.Tk):
         win._ico = ImageTk.PhotoImage(img)
         ttk.Label(fr, image=win._ico).grid(row=0, column=0, rowspan=4, padx=(0, 20), sticky="n")
         ttk.Label(fr, text=APP_TITLE, style="Title.TLabel").grid(row=0, column=1, sticky="w")
-        ttk.Label(fr, text=f"Build {BUILD}", style="Hint.TLabel").grid(row=1, column=1, sticky="w")
+        ttk.Label(fr, text=f"Build {BUILD}   ·   {made_by()}", style="Hint.TLabel").grid(row=1, column=1,
+                                                                                   sticky="w")
         ttk.Label(fr, text=f"{credit()}.\n" + T("Ordensbänder und Bild-Ribbons gestalten und als PNG für die "
                                                 "Website oder für Arma exportieren."), justify="left").grid(row=2, column=1, sticky="w", pady=(12, 12))
         btns = ttk.Frame(fr)
@@ -2041,7 +2051,7 @@ class RibbonDesigner(tk.Tk):
             text = A.README_ENFUSION[i18n.LANG]
             name = "Arma Reforger / Arma 4"
         with open(os.path.join(root, T("LIESMICH.txt")), "w", encoding="utf-8") as fh:
-            fh.write(text + f"\n\n{APP_TITLE} – {credit()} ({CLAN_URL})\n")
+            fh.write(text + f"\n\n{APP_TITLE} – {credit()} ({CLAN_URL})\n{made_by()}\n")
         self.status.config(text=T("Gespeichert: {path}").format(path=root))
         messagebox.showinfo(APP_TITLE, T("{n} Ribbons für {game} exportiert nach:\n{folder}\n\nAnleitung: "
                                          "LIESMICH.txt im Ordner.").format(n=len(done), game=name, folder=root))

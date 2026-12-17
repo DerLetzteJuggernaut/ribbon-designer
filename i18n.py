@@ -201,5 +201,6 @@ EN = {
     "Die Zwischenablage enthält kein Bild und kein Symbol.": "The clipboard holds no image and no symbol.",
     "Eintrag eingefügt.": "Entry pasted.", "Eingefügtes Bild": "Pasted image",
     "{n} Element(e) eingefügt.": "{n} element(s) pasted.",
+    "{copyright} · Erstellt von {author} (Discord)": "{copyright} · Created by {author} (Discord)",
     "Waagerecht spiegeln": "Mirror horizontally", "Senkrecht spiegeln": "Mirror vertically",
 }

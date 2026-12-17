@@ -1,6 +1,6 @@
 # ★ Ribbon Designer
 
-> **Ursprünglich entwickelt für die [EUDEF](https://portal.eudef.eu/)** – schau vorbei auf
+> **Ursprünglich entwickelt für die [EUDEF](https://portal.eudef.eu/)** von **sir_calcifer** (Discord) – schau vorbei auf
 > **[portal.eudef.eu](https://portal.eudef.eu/)**!
 
 Windows-Programm zum Gestalten von Ordensbändern und Bild-Ribbons für Clans, Einheiten und Communities
@@ -109,4 +109,5 @@ are available in English; project files stay compatible between both languages.
 ---
 
 **Ribbon Designer – ursprünglich entwickelt für die [EUDEF](https://portal.eudef.eu/).**
+Erstellt von **sir_calcifer** (Discord). © 2026 sir_calcifer.
 Wenn dir das Tool gefällt, besuche die EUDEF auf [portal.eudef.eu](https://portal.eudef.eu/).

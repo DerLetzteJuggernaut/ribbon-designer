@@ -3,6 +3,11 @@
 Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröffentlicht sie unter
 [Releases](../../releases). Die Build-Nummer entspricht dem Release `build-N`.
 
+## Build 17 – 17.12.2026
+- Copyright und Ersteller: „© 2026 sir_calcifer · Erstellt von sir_calcifer (Discord)“ unten im Programm,
+  im Fenster „Über Ribbon Designer“, in der README, in den Release-Texten, in den Arma-Exporten und in den
+  Metadaten jeder exportierten PNG-Datei
+
 ## Build 16 – 17.12.2026
 - **Symbole spiegeln**: Schalter „Waagerecht spiegeln“ und „Senkrecht spiegeln“ für das Hauptsymbol und jedes
   weitere Symbol, mit Drehung kombinierbar
