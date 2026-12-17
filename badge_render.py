@@ -811,7 +811,8 @@ def render_badge(item, scale=1, base_dir=""):
     elif sym in WEAPON_SYMBOLS:
         tint = item.get("symbol_tint", "Original")
         metal = tint if tint in METALS else {"Dunkel": "Bronze"}.get(tint, item.get("wreath_metal", "Gold"))
-        draw_weapon(img, sym, scx, sy, ssize, metal, k, bool(item.get("symbol_crossed", False)), METALS)
+        draw_weapon(img, sym, scx, sy, ssize, metal, k, bool(item.get("symbol_crossed", False)), METALS,
+                    _metal_gradient)
     elif sym == "Eigenes Bild":
         path = item.get("symbol_file", "")
         if path and not os.path.isabs(path):

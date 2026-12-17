@@ -671,7 +671,7 @@ _KERNEL = [-1, -1, 0,
            0, 1, 1]
 
 
-def _relief(img, prims, cx, cy, s, colors, k):
+def _relief(img, prims, cx, cy, s, colors, k, grad):
     """Höhenkarte bauen, beleuchten und als Metallabzeichen auf img setzen."""
     light, mid, dark, edge = colors
     m = 2                                       # intern doppelt so fein, dann verkleinern
@@ -728,42 +728,20 @@ def _relief(img, prims, cx, cy, s, colors, k):
     gain = 140.0 / (2 * bevel)                    # typische Steigung an einer Fase
     shade = h.filter(ImageFilter.Kernel((3, 3), _KERNEL, scale=max(4 * gain / 150.0, 0.01), offset=128))
 
-    # Metallfarbe aus der Beleuchtung: mehrstufig wie poliertes Metall
-    white = tuple(min(255, int(c + (255 - c) * 0.85)) for c in light)
-    stops = [(0, tuple(int(c * 0.35) for c in dark)), (70, tuple(int(c * 0.75) for c in dark)),
-             (110, _mix(dark, mid, 0.6)), (140, mid), (175, _mix(mid, light, 0.75)),
-             (205, light), (240, white), (255, white)]
-    lut = []
-    for ch in range(3):
-        for v in range(256):
-            for (a, ca), (b, cb) in zip(stops, stops[1:]):
-                if a <= v <= b:
-                    t = (v - a) / max(b - a, 1)
-                    lut.append(int(ca[ch] + (cb[ch] - ca[ch]) * t))
-                    break
-    col = Image.merge("RGB", (shade,) * 3).point(lut)
-    # Weicher Verlauf (oben heller) und Abdunklung in Vertiefungen
-    grad = Image.linear_gradient("L").resize((W, Hh)).point(lambda v: 255 - int(v * 0.3))
-    ao = sub.filter(ImageFilter.GaussianBlur(max(unit * 0.8, 1))).point(lambda v: 255 - int(v * 0.8))
-    shade_mul = ImageChops.multiply(grad, ao)
-    col = ImageChops.multiply(col, Image.merge("RGB", (shade_mul,) * 3))
-    # Spiegelung der Umgebung: schräge helle und dunkle Bänder wie auf poliertem Metall
-    diag = Image.linear_gradient("L").rotate(-35, resample=Image.BILINEAR, expand=True)
-    diag = diag.crop(((diag.width - 182) // 2, (diag.height - 182) // 2,
-                      (diag.width + 182) // 2, (diag.height + 182) // 2)).resize((W, Hh), Image.BILINEAR)
-    wave = [int(128 + 127 * math.sin(v / 255 * math.pi * 2.6 + 0.6)) for v in range(256)]
-    band = diag.point(wave)
-    hl = band.point(lambda v: max(0, v - 150) * 1.1).filter(ImageFilter.GaussianBlur(2))
-    dk = band.point(lambda v: 255 - max(0, 110 - v) * 0.7)
+    # Gleicher Metallverlauf wie Kranz und Sterne, Prägung nur als leichte Licht-/Schattenkante
+    col = grad.resize((W, Hh), Image.BILINEAR).convert("RGB")
+    hl = shade.point(lambda v: min(255, max(0, v - 128) * 1.3))
+    dk = shade.point(lambda v: 255 - min(255, max(0, 128 - v) * 1.3))
+    ao = sub.filter(ImageFilter.GaussianBlur(max(unit * 0.8, 1))).point(lambda v: 255 - int(v * 0.6))
     col = ImageChops.screen(col, Image.merge("RGB", (hl,) * 3))
-    col = ImageChops.multiply(col, Image.merge("RGB", (dk,) * 3))
+    col = ImageChops.multiply(col, Image.merge("RGB", (ImageChops.multiply(dk, ao),) * 3))
 
     out = Image.new("RGBA", (W, Hh), (0, 0, 0, 0))
-    ow = max(k * m * 0.9, 1)
-    sh = mask.filter(ImageFilter.GaussianBlur(ow * 1.8))
-    sh = ImageChops.offset(sh, int(ow * 1.2), int(ow * 1.6)).point(lambda v: int(v * 0.6))
+    ow = max(k * 1.1, 1) * m
+    sh = mask.filter(ImageFilter.GaussianBlur(ow * 1.6))
+    sh = ImageChops.offset(sh, int(ow), int(ow * 1.3)).point(lambda v: int(v * 0.55))
     out.paste((0, 0, 0, 255), (0, 0), sh)
-    grown = mask.filter(ImageFilter.GaussianBlur(ow * 0.35)).point(lambda v: min(170, v * 6))
+    grown = mask.filter(ImageFilter.GaussianBlur(ow * 0.7)).point(lambda v: 255 if v > 10 else v * 25)
     out.paste(edge + (255,), (0, 0), grown)
     out.paste(col, (0, 0), mask)
     out = out.resize((max(W // m, 1), max(Hh // m, 1)), Image.LANCZOS)
@@ -774,7 +752,7 @@ def _relief(img, prims, cx, cy, s, colors, k):
     img.alpha_composite(out, (max(x0, 0), max(y0, 0)))
 
 
-def draw_weapon(img, name, cx, cy, size, metal, k, crossed, metals):
+def draw_weapon(img, name, cx, cy, size, metal, k, crossed, metals, gradient):
     """Zeichnet ein Symbol als geprägtes Metall. metals = badge_render.METALS."""
     prims = WEAPON_SYMBOLS[name]()
     s = 0.72 * k * size * _TALL.get(name, 1.0)
@@ -785,4 +763,4 @@ def draw_weapon(img, name, cx, cy, size, metal, k, crossed, metals):
         half = (max(xs) - min(xs)) / 2 * 0.98 + 4
         f = min(0.72, 120 / (2 * half))
         prims = place(prims, f, -half * f, 0, -10, mirror=True) + place(prims, f, half * f, 0, 10)
-    _relief(img, prims, cx, cy, s, metals[metal], k)
+    _relief(img, prims, cx, cy, s, metals[metal], k, gradient(metal))
