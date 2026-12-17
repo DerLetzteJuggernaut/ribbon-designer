@@ -85,8 +85,8 @@ def _paste_metal(img, mask, metal, outline_width):
     # Schatten
     shadow = mask.filter(ImageFilter.GaussianBlur(outline_width * 1.5))
     shadow = ImageChops.offset(shadow, outline_width, outline_width)
-    black = Image.new("RGBA", (w, h), (0, 0, 0, 150))
-    img.paste(black, (0, 0), shadow.point(lambda v: v * 0.6))
+    black = Image.new("RGBA", (w, h), (0, 0, 0, 255))  # deckend, Stärke über die Maske
+    img.paste(black, (0, 0), shadow.point(lambda v: v * 0.6 * 150 / 255))
     # Kontur: Maske etwas vergrößert
     grown = mask.filter(ImageFilter.GaussianBlur(outline_width * 0.6)).point(
         lambda v: 255 if v > 8 else int(v * 30))
@@ -198,20 +198,22 @@ def _paste_devices(img, offset, area, device, count, metal, ow):
             for e in ells:
                 md.ellipse(e, fill=255)
         _paste_metal(img, mask, metal, ow)
+        ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))  # Details überblenden statt Pixel zu ersetzen
         if kind == "star":
             # Mittelgrate für plastische Wirkung
-            d = ImageDraw.Draw(img)
+            d = ImageDraw.Draw(ov)
             pts = _star_points(cx, cy + iw * 0.03, iw / 2)
             for i in range(0, 10, 2):
                 d.line([(cx, cy + iw * 0.03), pts[i]], fill=edge[:3] + (90,), width=max(ow // 2, 1))
         else:
-            d = ImageDraw.Draw(img)
+            d = ImageDraw.Draw(ov)
             for v in veins:
                 d.line(v, fill=edge, width=max(int(ow * 0.7), 1))
             polys, ells, _, _ = _oak_geometry(cx, cy, iw * 0.95)
             for e in ells:  # Eichelhütchen
                 x0, y0, x1, y1 = e
                 d.chord([x0, y0, x1, y1], 90, 270, fill=edge[:3] + (140,))
+        img.alpha_composite(ov)
 
 
 # --------------------------------------------------------------- Ribbon

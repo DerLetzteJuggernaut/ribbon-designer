@@ -14,7 +14,7 @@ Grundformen (Reihenfolge = Malreihenfolge, später gezeichnete Teile liegen oben
 """
 import math
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 
 # ---------------------------------------------------------------- Helfer

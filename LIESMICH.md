@@ -1,5 +1,7 @@
 # Ribbon Designer – Ribbons für den Clan
 
+*Erstellt für die [EUDEF](https://portal.eudef.eu/).*
+
 Windows-Programm zum Gestalten von Clan-Ribbons, Export als PNG für die Website.
 
 ## Starten
@@ -24,6 +26,11 @@ Leinen (Kreuzgewebe), Köper (diagonal), Glatt. Ordensbänder haben zusätzlich 
 ## Streifen bearbeiten
 Die Streifen erscheinen als Balken: klicken = auswählen, ziehen = verschieben, Kante ziehen = Breite ändern,
 Doppelklick = Farbe. Dazu Schnellfarben, „＋ Links/Rechts“, „Gleich breit“ und fertige Muster.
+
+## Mit der Maus
+- In der Vorschau Kranz, Symbol, Sterne und Text einfach anfassen und verschieben
+- Einträge in der Liste oder in der Ansicht „Ribbon-Leiste“ an eine andere Stelle ziehen
+- Strg+Z / Strg+Y = Rückgängig / Wiederholen, Strg+S = Speichern, Strg+D = Kopieren, Strg+E = Export
 
 ## Drei Arten von Einträgen
 - **Bild-Ribbon** (440×152, Export bis 1320×456) im Stil der Clan-Entwürfe:

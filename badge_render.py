@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import math
 import os
-import random
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops, ImageOps
 
@@ -53,6 +52,7 @@ def default_badge(name="Neues Bild-Ribbon"):
         "wreath_metal": "Gold",
         "wreath_size": 1.0,
         "wreath_y": 0,
+        "wreath_x": 0,
         "wreath_style": "Eichenlaub – Schwingen",
         # Sterne
         "stars": 0,
@@ -75,6 +75,8 @@ def default_badge(name="Neues Bild-Ribbon"):
         "text_color": "#d4af37",
         "text_size": 1.0,
         "text_pos": "Mitte",
+        "text_x": 0,
+        "text_y": 0,
         "text_plate": "Keine",
         # Stoff
         "fabric": 0.7,
@@ -483,7 +485,7 @@ def _plate_mask(size, bw, h):
     return m
 
 
-def _draw_text(img, text, pos, color, size, k, W, H, inner, plate="Keine"):
+def _draw_text(img, text, pos, color, size, k, W, H, inner, plate="Keine", off=(0, 0)):
     if not text:
         return
     col = _hex(color)
@@ -492,6 +494,7 @@ def _draw_text(img, text, pos, color, size, k, W, H, inner, plate="Keine"):
     d = ImageDraw.Draw(img)
 
     def put(t, cx, cy):
+        cx, cy = cx + off[0] * k, cy + off[1] * k
         bb = d.textbbox((cx, cy), t, font=font, anchor="mm")
         tcol, engraved = col, False
         if plate != "Keine":
@@ -684,10 +687,12 @@ def apply_texture(img, style="Seide", strength=0.7, k=2):
     g = Image.linear_gradient("L").resize((W, H))
     img.paste(white, (0, 0), g.point(lambda v: int(max(0, 90 - v) * 0.6 * s)))
     img.paste(black, (0, 0), g.point(lambda v: int(max(0, v - 170) * 0.9 * s)))
-    if style != "Glatt":
-        d = ImageDraw.Draw(img)
+    if style != "Glatt":  # Webkante oben/unten (überblendet, damit das Bild deckend bleibt)
+        edge = Image.new("L", (W, H), 0)
+        d = ImageDraw.Draw(edge)
         for y in (0, H - 1):
-            d.line([(0, y), (W, y)], fill=(0, 0, 0, int(120 * s)), width=max(int(k * 1.2), 1))
+            d.line([(0, y), (W, y)], fill=int(120 * s), width=max(int(k * 1.2), 1))
+        img.paste(black, (0, 0), edge)
     return img
 
 
@@ -766,9 +771,20 @@ def _fit_stars(layout, n, r, oy, scx2, x0, x1, H, k, wmask, auto=True, below=Non
     return best[1], best[2]
 
 
-def render_badge(item, scale=1, base_dir=""):
-    """Gibt ein RGBA-Bild zurück, Größe 440*scale × 152*scale."""
+def _on_layer(img, fn):
+    """Element auf eigener Ebene zeichnen (sauberes Überblenden) und dessen Umriss zurückgeben."""
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    fn(layer)
+    img.alpha_composite(layer)
+    return layer, layer.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
+
+
+def render_badge(item, scale=1, base_dir="", hits=None):
+    """Gibt ein RGBA-Bild zurück, Größe 440*scale × 152*scale.
+    hits (dict) wird – falls angegeben – mit den Umrissen der Elemente in Grund-Einheiten (440×152) gefüllt:
+    "kranz", "symbol", "sterne", "text"."""
     k = scale * SS
+    found = {}
     W, H = BASE_W * k, BASE_H * k
     img = _background(item, W, H, k)
     x0, x1 = _edges(img, item, W, H, k)
@@ -777,6 +793,10 @@ def render_badge(item, scale=1, base_dir=""):
     # Stoffstruktur nur auf das Band – Metallteile liegen sauber darüber
     img = _fabric(img, float(item.get("fabric", 0.7)), k, item.get("texture", "Seide"))
     cx = W / 2
+
+    def note(key, bbox):
+        if bbox:
+            found[key] = tuple(v / k for v in bbox)
 
     # Kranz
     wreath = item.get("wreath", False)
@@ -789,10 +809,10 @@ def render_badge(item, scale=1, base_dir=""):
         wsize *= 0.78 if "Rund" in item.get("wreath_style", "") else 0.88
     bow_bottom = wbase + 13 * k * wsize
     if wreath:
-        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        _draw_wreath(layer, cx, wbase, wsize, item.get("wreath_metal", "Gold"), k,
-                     item.get("wreath_style", "Eichenlaub – Schwingen"))
-        img.alpha_composite(layer)
+        wcx = cx + float(item.get("wreath_x", 0)) * k
+        layer, bb = _on_layer(img, lambda L: _draw_wreath(L, wcx, wbase, wsize, item.get("wreath_metal", "Gold"), k,
+                                                           item.get("wreath_style", "Eichenlaub – Schwingen")))
+        note("kranz", bb)
         # Belegte Fläche des Kranzes (etwas Abstand), damit Sterne ihm ausweichen
         wmask = layer.getchannel("A").point(lambda v: 255 if v > 60 else 0)
         wmask = wmask.resize((W // 4, H // 4), Image.BILINEAR).point(lambda v: 255 if v > 20 else 0)
@@ -802,22 +822,27 @@ def render_badge(item, scale=1, base_dir=""):
     ssize = float(item.get("symbol_size", 1.0))
     sy = H / 2 + float(item.get("symbol_y", 0)) * k
     scx = cx + float(item.get("symbol_x", 0)) * k
-    if sym == "Rotes Kreuz":
-        _draw_cross(img, scx, sy, ssize, k)
-    elif sym == "Stern (groß)":
-        _draw_star(img, scx, sy, 30 * k * ssize, item.get("star_metal", "Gold"), k)
-    elif sym == "Eichenlaub-Zweig":
-        _draw_oak_cluster(img, scx, sy, ssize, item.get("wreath_metal", "Gold"), k)
-    elif sym in WEAPON_SYMBOLS:
-        tint = item.get("symbol_tint", "Original")
-        metal = tint if tint in METALS else {"Dunkel": "Bronze"}.get(tint, item.get("wreath_metal", "Gold"))
-        draw_weapon(img, sym, scx, sy, ssize, metal, k, bool(item.get("symbol_crossed", False)), METALS,
-                    _metal_gradient)
-    elif sym == "Eigenes Bild":
-        path = item.get("symbol_file", "")
-        if path and not os.path.isabs(path):
-            path = os.path.join(base_dir, path)
-        _draw_custom(img, path, scx, sy, ssize, item.get("symbol_tint", "Original"), k)
+    def draw_symbol(L):
+        if sym == "Rotes Kreuz":
+            _draw_cross(L, scx, sy, ssize, k)
+        elif sym == "Stern (groß)":
+            _draw_star(L, scx, sy, 30 * k * ssize, item.get("star_metal", "Gold"), k)
+        elif sym == "Eichenlaub-Zweig":
+            _draw_oak_cluster(L, scx, sy, ssize, item.get("wreath_metal", "Gold"), k)
+        elif sym in WEAPON_SYMBOLS:
+            tint = item.get("symbol_tint", "Original")
+            metal = tint if tint in METALS else {"Dunkel": "Bronze"}.get(tint, item.get("wreath_metal", "Gold"))
+            draw_weapon(L, sym, scx, sy, ssize, metal, k, bool(item.get("symbol_crossed", False)), METALS,
+                        _metal_gradient)
+        elif sym == "Eigenes Bild":
+            path = item.get("symbol_file", "")
+            if path and not os.path.isabs(path):
+                path = os.path.join(base_dir, path)
+            _draw_custom(L, path, scx, sy, ssize, item.get("symbol_tint", "Original"), k)
+
+
+    if sym != "Keins":
+        note("symbol", _on_layer(img, draw_symbol)[1])
 
     # Sterne
     n = int(item.get("stars", 0))
@@ -829,11 +854,17 @@ def render_badge(item, scale=1, base_dir=""):
         layout = item.get("star_layout", "Reihe")
         pts, r = _fit_stars(layout, n, r, oy, scx2, x0, x1, H, k, wmask,
                             auto=item.get("star_avoid", True), below=bow_bottom if wreath else None)
-        for x, y in pts:
-            _draw_star(img, x, y, r, metal, k)
+        note("sterne", _on_layer(img, lambda L: [_draw_star(L, x, y, r, metal, k) for x, y in pts])[1])
 
-    _draw_text(img, item.get("text", ""), item.get("text_pos", "Mitte"), item.get("text_color", "#d4af37"),
-               float(item.get("text_size", 1.0)), k, W, H, (x0, x1), item.get("text_plate", "Keine"))
+    if item.get("text", ""):
+        note("text", _on_layer(img, lambda L: _draw_text(
+            L, item.get("text", ""), item.get("text_pos", "Mitte"), item.get("text_color", "#d4af37"),
+            float(item.get("text_size", 1.0)), k, W, H, (x0, x1), item.get("text_plate", "Keine"),
+            (float(item.get("text_x", 0)), float(item.get("text_y", 0)))))[1])
+
+    if hits is not None:
+        hits.clear()
+        hits.update(found)
 
     return img.resize((W // SS, H // SS), Image.LANCZOS)
 

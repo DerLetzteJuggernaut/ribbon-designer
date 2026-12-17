@@ -3,6 +3,21 @@
 Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröffentlicht sie unter
 [Releases](../../releases). Die Build-Nummer entspricht dem Release `build-N`.
 
+## Build 10 – 17.12.2026
+- Erstellt für die [EUDEF](https://portal.eudef.eu/): Hinweis mit Link im Programmkopf, im Fenstertitel, im Menü
+  „Projekt“ und in den Metadaten jeder exportierten PNG-Datei
+- Kranz, Symbol, Sterne und Text lassen sich direkt in der Vorschau mit der Maus verschieben
+  (Element wird beim Überfahren markiert); dazu neue Felder „Versatz waagerecht/senkrecht“ für Kranz und Text
+- Einträge per Ziehen umsortieren – in der Liste links und in der Ansicht „Ribbon-Leiste“
+- Rückgängig/Wiederholen (Strg+Z / Strg+Y) sowie Strg+S, Strg+O, Strg+N, Strg+D (Kopieren), Strg+E (Export)
+- Nachfrage beim Schließen und beim Öffnen/Neu, wenn ungespeicherte Änderungen vorhanden sind (● im Titel)
+- Behoben: exportierte Bilder waren an manchen Stellen leicht durchsichtig (Webkante, Schatten von Text,
+  rotem Kreuz und Auflagen) – alle Ribbons sind jetzt vollständig deckend
+- Behoben: Fehler beim Export oder Speichern werden angezeigt statt still zu scheitern
+- Projekte finden importierte Bilder auch nach dem Kopieren auf einen anderen PC (im Projektordner)
+- Schneller: Vorschau zeichnet beim Ziehen/Regeln erst grob und dann scharf, fertige Ribbons werden
+  zwischengespeichert (Leiste und Liste reagieren deutlich flotter)
+
 ## Build 9 – 17.12.2026
 - Alle Entwürfe aus dem Chat „Sterne-Bilder mit Hintergrund“ sind jetzt als fertige Vorlagen dabei: 33 weitere
   Ribbons (u. a. 1–3 Sterne dunkel, 500 Stunden in allen Varianten, Ausbilder Stufe 1–5 (grün), Allrounder,
