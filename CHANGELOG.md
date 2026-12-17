@@ -3,6 +3,21 @@
 Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröffentlicht sie unter
 [Releases](../../releases). Die Build-Nummer entspricht dem Release `build-N`.
 
+## Build 13 – 17.12.2026
+- **Drehen mit der Maus**: Kranz, Symbol, Sterne und Text anklicken und am runden Griff ⟳ drehen
+  (Umschalt = 15°-Schritte) oder mit dem Mausrad (5° je Raste, Umschalt = 1°); neues Feld „Drehung (°)“
+  in den Reitern Kranz, Sterne, Symbol und Text
+- **Mehrere Elemente auf einmal**: Strg+Klick wählt mehrere aus (Strg+A = alle, Esc = keine) – gemeinsam
+  verschieben und um die gemeinsame Mitte drehen
+- **Export für Arma 3**: `.paa`-Texturen (DXT5 mit Transparenz, ohne Zusatzprogramm; mit Arma 3 Tools
+  optional über ImageToPAA), `config.cpp` mit allen Ribbons als Abzeichen (`CfgUnitInsignia`),
+  `description.ext` für Missionen, `squad.xml` mit Squad-Logo und Anleitung
+- **Export für Arma Reforger / Arma 4 (Enfusion)**: `.tif` und `.png` in Zweierpotenz-Größe für den Import in
+  die Workbench, mit Anleitung
+- **English**: Oberfläche komplett auf Englisch umschaltbar (oben rechts 🌐), die Sprache wird gemerkt;
+  beim ersten Start richtet sie sich nach der Windows-Sprache
+- Projektdateien bleiben zwischen Deutsch und Englisch kompatibel (Version 5, ältere Projekte öffnen weiter)
+
 ## Build 12 – 17.12.2026
 - **Ursprünglich entwickelt für die [EUDEF](https://portal.eudef.eu/)**: goldener Hinweis mit Link oben im
   Programm, Hinweis unten rechts, Fenstertitel, neues Fenster „Über Ribbon Designer“ mit Knopf zum

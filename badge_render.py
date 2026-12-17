@@ -72,6 +72,7 @@ def default_badge(name="Neues Bild-Ribbon"):
         "wreath_size": 1.0,
         "wreath_y": 0,
         "wreath_x": 0,
+        "wreath_rot": 0,          # Drehung in Grad (im Uhrzeigersinn)
         "wreath_style": "Eichenlaub – Schwingen",
         # Sterne
         "stars": 0,
@@ -80,6 +81,7 @@ def default_badge(name="Neues Bild-Ribbon"):
         "star_size": 1.0,
         "star_y": 0,
         "star_x": 0,
+        "star_rot": 0,
         "star_avoid": True,
         # Symbol
         "symbol": "Keins",
@@ -90,6 +92,7 @@ def default_badge(name="Neues Bild-Ribbon"):
         "symbol_size": 1.0,
         "symbol_y": 0,
         "symbol_x": 0,
+        "symbol_rot": 0,
         # Text
         "text": "",
         "text_color": "#d4af37",
@@ -97,6 +100,7 @@ def default_badge(name="Neues Bild-Ribbon"):
         "text_pos": "Mitte",
         "text_x": 0,
         "text_y": 0,
+        "text_rot": 0,
         "text_plate": "Keine",
         # Stoff
         "fabric": 0.7,
@@ -791,10 +795,18 @@ def _fit_stars(layout, n, r, oy, scx2, x0, x1, H, k, wmask, auto=True, below=Non
     return best[1], best[2]
 
 
-def _on_layer(img, fn):
-    """Element auf eigener Ebene zeichnen (sauberes Überblenden) und dessen Umriss zurückgeben."""
+def _on_layer(img, fn, angle=0.0):
+    """Element auf eigener Ebene zeichnen (sauberes Überblenden), optional um seine Mitte drehen
+    (Grad, positiv = im Uhrzeigersinn) und Ebene + Umriss zurückgeben."""
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     fn(layer)
+    angle = float(angle or 0) % 360
+    if angle:
+        bb = layer.getchannel("A").getbbox()
+        if bb:
+            c = ((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2)
+            # vormultipliziert drehen, sonst entstehen dunkle Säume an den Kanten
+            layer = layer.convert("RGBa").rotate(-angle, resample=Image.BICUBIC, center=c).convert("RGBA")
     img.alpha_composite(layer)
     return layer, layer.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
 
@@ -831,7 +843,8 @@ def render_badge(item, scale=1, base_dir="", hits=None):
     if wreath:
         wcx = cx + float(item.get("wreath_x", 0)) * k
         layer, bb = _on_layer(img, lambda L: _draw_wreath(L, wcx, wbase, wsize, item.get("wreath_metal", "Gold"), k,
-                                                           item.get("wreath_style", "Eichenlaub – Schwingen")))
+                                                           item.get("wreath_style", "Eichenlaub – Schwingen")),
+                               item.get("wreath_rot", 0))
         note("kranz", bb)
         # Belegte Fläche des Kranzes (etwas Abstand), damit Sterne ihm ausweichen
         wmask = layer.getchannel("A").point(lambda v: 255 if v > 60 else 0)
@@ -862,7 +875,7 @@ def render_badge(item, scale=1, base_dir="", hits=None):
 
 
     if sym != "Keins":
-        note("symbol", _on_layer(img, draw_symbol)[1])
+        note("symbol", _on_layer(img, draw_symbol, item.get("symbol_rot", 0))[1])
 
     # Sterne
     n = int(item.get("stars", 0))
@@ -874,13 +887,14 @@ def render_badge(item, scale=1, base_dir="", hits=None):
         layout = item.get("star_layout", "Reihe")
         pts, r = _fit_stars(layout, n, r, oy, scx2, x0, x1, H, k, wmask,
                             auto=item.get("star_avoid", True), below=bow_bottom if wreath else None)
-        note("sterne", _on_layer(img, lambda L: [_draw_star(L, x, y, r, metal, k) for x, y in pts])[1])
+        note("sterne", _on_layer(img, lambda L: [_draw_star(L, x, y, r, metal, k) for x, y in pts],
+                                  item.get("star_rot", 0))[1])
 
     if item.get("text", ""):
         note("text", _on_layer(img, lambda L: _draw_text(
             L, item.get("text", ""), item.get("text_pos", "Mitte"), item.get("text_color", "#d4af37"),
             float(item.get("text_size", 1.0)), k, W, H, (x0, x1), item.get("text_plate", "Keine"),
-            (float(item.get("text_x", 0)), float(item.get("text_y", 0)))))[1])
+            (float(item.get("text_x", 0)), float(item.get("text_y", 0)))), item.get("text_rot", 0))[1])
 
     if hits is not None:
         hits.clear()

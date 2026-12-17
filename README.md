@@ -5,7 +5,8 @@
 
 Windows-Programm zum Gestalten von Ordensbändern und Bild-Ribbons für Clans, Einheiten und Communities
 (z. B. Arma 3) – mit Kränzen, Sternen, Waffengattungs-Symbolen, Metallplaketten und Stoff-Texturen.
-Export als PNG für Website, Forum oder Discord.
+Export als PNG für Website, Forum oder Discord – und direkt **für Arma 3, Arma Reforger und Arma 4**.
+Oberfläche auf **Deutsch oder Englisch** (*English UI available – switch it in the top right corner*).
 
 **[⬇ Neueste Version herunterladen (RibbonDesigner.exe)](../../releases/latest/download/RibbonDesigner.exe)**
 – keine Installation nötig. Alle Änderungen stehen im [Changelog](CHANGELOG.md).
@@ -43,6 +44,10 @@ Doppelklick = Farbe. Dazu Schnellfarben, „＋ Links/Rechts“, „Gleich breit
 
 ## Mit der Maus
 - In der Vorschau Kranz, Symbol, Sterne und Text einfach anfassen und verschieben
+- **Drehen**: Element anklicken und am runden Griff ⟳ drehen (mit Umschalt in 15°-Schritten) oder das
+  Mausrad über dem Element benutzen (5° je Raste, mit Umschalt 1°); dazu das Feld „Drehung (°)“
+- **Mehrere Elemente**: Strg+Klick wählt mehrere aus (Strg+A = alle, Esc = keine) – sie werden gemeinsam
+  verschoben und um ihre gemeinsame Mitte gedreht
 - Einträge in der Liste oder in der Ansicht „Ribbon-Leiste“ an eine andere Stelle ziehen
 - Strg+Z / Strg+Y = Rückgängig / Wiederholen, Strg+S = Speichern, Strg+D = Kopieren, Strg+E = Export
 
@@ -78,6 +83,22 @@ Menü „Vorlagen“:
 - Alle Arten lassen sich in einer Leiste mischen
 - Export: aktueller Eintrag, alle einzeln, ganze Leiste (PNG, transparenter Hintergrund)
 - Projekt speichern/öffnen als `.ribbons.json`
+
+## Für Arma 3, Arma Reforger und Arma 4
+Menü „Export“ → „Für Arma 3 / Arma Reforger / Arma 4 …“ (aktueller Eintrag, alle oder ganze Leiste):
+- **Arma 3**: fertige `.paa`-Texturen (DXT5 mit Transparenz, Zweierpotenz-Größen) – der Ribbon Designer
+  erzeugt sie selbst, mit installierten Arma 3 Tools auf Wunsch über das offizielle ImageToPAA.
+  Dazu `config.cpp` (Mod mit allen Ribbons als Abzeichen/`CfgUnitInsignia`, mit dem Addon Builder packen),
+  `description.ext` für einzelne Missionen und auf Wunsch `squad.xml` mit Squad-Logo.
+  Formate: Abzeichen 256×256 oder 128×128, Squad-Logo 256×256, Texturen 512×256 und 1024×512
+- **Arma Reforger / Arma 4 (Enfusion)**: `.tif` und `.png` in Zweierpotenz-Größe mit Transparenz; die
+  Workbench macht daraus per „Register and Import“ `.edds`. Arma 4 erscheint voraussichtlich 2027 und nutzt
+  wie Reforger die Enfusion-Engine.
+- Im Zielordner liegt jeweils eine `LIESMICH.txt` mit Schritt-für-Schritt-Anleitung
+
+## English
+Switch the language in the top right corner (🌐). The whole interface, all menus, lists and templates
+are available in English; project files stay compatible between both languages.
 
 ---
 

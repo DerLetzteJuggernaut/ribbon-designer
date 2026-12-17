@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import os
 import sys
 import webbrowser
@@ -22,6 +23,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageTk
 
 import ribbon_render as R
 import badge_render as B
+import arma_export as A
+import i18n
+from i18n import T
 
 try:
     import sv_ttk  # modernes Windows-11-Design
@@ -31,7 +35,14 @@ except ImportError:  # läuft auch ohne, dann im Standard-Design
 APP_TITLE = "Ribbon Designer"
 CLAN_NAME = "EUDEF"
 CLAN_URL = "https://portal.eudef.eu/"
-CREDIT = f"Ursprünglich entwickelt für die {CLAN_NAME}"
+CREDIT = f"Ursprünglich entwickelt für die {CLAN_NAME}"   # Metadaten (fest)
+
+
+def credit():
+    """Hinweis auf die EUDEF in der eingestellten Sprache."""
+    return T("Ursprünglich entwickelt für die {clan}").format(clan=CLAN_NAME)
+
+
 try:  # beim GitHub-Build erzeugt
     from build_info import BUILD
 except ImportError:
@@ -182,13 +193,13 @@ class StripeList(ttk.Frame):
         self.bar.bind("<ButtonRelease-1>", self._up)
         self.bar.bind("<Double-Button-1>", lambda e: self.pick())
         self.bar.bind("<Motion>", self._hover)
-        ttk.Label(self, text="Klicken = auswählen · Ziehen = verschieben · Kante ziehen = Breite · "
-                             "Doppelklick = Farbe", style="Hint.TLabel").grid(row=1, column=0, columnspan=2,
+        ttk.Label(self, text=T("Klicken = auswählen · Ziehen = verschieben · Kante ziehen = Breite · "
+                               "Doppelklick = Farbe"), style="Hint.TLabel").grid(row=1, column=0, columnspan=2,
                                                                                 sticky="w", pady=(4, 8))
         # ausgewählter Streifen
         sel = ttk.Frame(self)
         sel.grid(row=2, column=0, columnspan=2, sticky="w")
-        ttk.Label(sel, text="Ausgewählt").pack(side="left", padx=(0, 8))
+        ttk.Label(sel, text=T("Ausgewählt")).pack(side="left", padx=(0, 8))
         self.swatch = tk.Label(sel, width=4, cursor="hand2", highlightthickness=1, highlightbackground="#888")
         self.swatch.pack(side="left", fill="y")
         self.swatch.bind("<Button-1>", lambda e: self.pick())
@@ -197,7 +208,7 @@ class StripeList(ttk.Frame):
         ent.pack(side="left", padx=6)
         ent.bind("<Return>", lambda e: self.set_hex())
         ent.bind("<FocusOut>", lambda e: self.set_hex())
-        ttk.Label(sel, text="Breite").pack(side="left", padx=(10, 4))
+        ttk.Label(sel, text=T("Breite")).pack(side="left", padx=(10, 4))
         self.width = tk.StringVar()
         sp = ttk.Spinbox(sel, from_=1, to=400, textvariable=self.width, width=5, command=self.set_width)
         sp.pack(side="left")
@@ -206,7 +217,7 @@ class StripeList(ttk.Frame):
         # Schnellfarben
         pal = ttk.Frame(self)
         pal.grid(row=3, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        ttk.Label(pal, text="Schnellfarben").pack(side="left", padx=(0, 8))
+        ttk.Label(pal, text=T("Schnellfarben")).pack(side="left", padx=(0, 8))
         for c in PALETTE:
             l = tk.Label(pal, width=2, background=c, cursor="hand2", highlightthickness=1,
                          highlightbackground="#888")
@@ -215,14 +226,14 @@ class StripeList(ttk.Frame):
         # Aktionen
         act = ttk.Frame(self)
         act.grid(row=4, column=0, columnspan=2, sticky="w", pady=(10, 0))
-        for txt, cmd in (("＋ Links", lambda: self.insert(0)), ("＋ Rechts", lambda: self.insert(1)),
+        for txt, cmd in ((T("＋ Links"), lambda: self.insert(0)), (T("＋ Rechts"), lambda: self.insert(1)),
                          ("◀", lambda: self.move(-1)), ("▶", lambda: self.move(1)),
-                         ("Löschen", self.delete), ("Gleich breit", self.equalize)):
+                         (T("Löschen"), self.delete), (T("Gleich breit"), self.equalize)):
             ttk.Button(act, text=txt, command=cmd, width=len(txt) + 2 if len(txt) > 1 else 3)\
                 .pack(side="left", padx=2)
-        ttk.Label(act, text="Muster").pack(side="left", padx=(14, 4))
+        ttk.Label(act, text=T("Muster")).pack(side="left", padx=(14, 4))
         self.pattern = tk.StringVar(value="")
-        cb = ttk.Combobox(act, textvariable=self.pattern, values=list(PATTERNS), state="readonly", width=15)
+        cb = ttk.Combobox(act, textvariable=self.pattern, values=[T(p) for p in PATTERNS], state="readonly", width=15)
         cb.pack(side="left")
         cb.bind("<<ComboboxSelected>>", lambda e: self.apply_pattern())
 
@@ -279,7 +290,7 @@ class StripeList(ttk.Frame):
         if mx:
             a0, b1 = mx[0][0], mx[-1][1]
             c.create_line(a0, 0, a0, H, fill="#3b82f6", width=2, dash=(4, 3))
-            t = c.create_text((a0 + b1) / 2, H / 2, text="gespiegelt (automatisch)", fill="#ffffff",
+            t = c.create_text((a0 + b1) / 2, H / 2, text=T("gespiegelt (automatisch)"), fill="#ffffff",
                               font=(FONT, 8, "bold"))
             bb = c.bbox(t)
             r = c.create_rectangle(bb[0] - 6, bb[1] - 2, bb[2] + 6, bb[3] + 2, fill="#202226", outline="")
@@ -356,7 +367,7 @@ class StripeList(ttk.Frame):
     def pick(self):
         if not self.stripes:
             return
-        c = colorchooser.askcolor(color=self.stripes[self.sel]["color"], title="Streifenfarbe wählen")
+        c = colorchooser.askcolor(color=self.stripes[self.sel]["color"], title=T("Streifenfarbe wählen"))
         if c and c[1]:
             self.set_color(c[1])
 
@@ -413,7 +424,7 @@ class StripeList(ttk.Frame):
         self.changed()
 
     def apply_pattern(self):
-        pat = PATTERNS.get(self.pattern.get())
+        pat = next((v for k, v in PATTERNS.items() if T(k) == self.pattern.get()), None)
         if not pat:
             return
         self.stripes[:] = [{"color": c, "width": w} for c, w in pat]
@@ -427,14 +438,17 @@ class Form:
     def __init__(self, on_change):
         self.on_change = on_change
         self.fields = {}
+        self.maps = {}
         self.item = None
         self.loading = False
 
     def add(self, parent, row, key, label, kind, **o):
-        ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", pady=5, padx=(0, 14))
+        ttk.Label(parent, text=T(label)).grid(row=row, column=0, sticky="w", pady=5, padx=(0, 14))
         if kind == "combo":
             var = tk.StringVar()
-            w = ttk.Combobox(parent, textvariable=var, values=o["values"], state="readonly",
+            # angezeigt wird die Übersetzung, gespeichert der interne (deutsche) Wert
+            self.maps[key] = {T(v): v for v in o["values"]}
+            w = ttk.Combobox(parent, textvariable=var, values=list(self.maps[key]), state="readonly",
                              width=o.get("width", 20))
         elif kind == "int":
             var = tk.StringVar()
@@ -478,10 +492,10 @@ class Form:
             ttk.Entry(w, textvariable=var, width=26).pack(side="left")
 
             def browse(v=var):
-                p = filedialog.askopenfilename(filetypes=[("Bilder", "*.png *.jpg *.jpeg *.gif *.bmp *.webp")])
+                p = filedialog.askopenfilename(filetypes=[(T("Bilder"), "*.png *.jpg *.jpeg *.gif *.bmp *.webp")])
                 if p:
                     v.set(p)
-            ttk.Button(w, text="Durchsuchen …", command=browse).pack(side="left", padx=6)
+            ttk.Button(w, text=T("Durchsuchen …"), command=browse).pack(side="left", padx=6)
         else:
             var = tk.StringVar()
             w = ttk.Entry(parent, textvariable=var, width=o.get("width", 24))
@@ -497,7 +511,7 @@ class Form:
             if v is None:
                 continue
             try:
-                var.set(v)
+                var.set(T(v) if kind == "combo" else v)
             except tk.TclError:
                 pass
         self.loading = False
@@ -522,6 +536,8 @@ class Form:
                 v = bool(v)
             elif kind == "color" and not (len(v) == 7 and v.startswith("#")):
                 continue
+            elif kind == "combo":
+                v = self.maps[key].get(v, v)
             self.item[key] = v
         self.on_change()
 
@@ -529,7 +545,7 @@ class Form:
 def section(parent, title):
     """Karte mit Überschrift."""
     f = ttk.Frame(parent, padding=(4, 4))
-    ttk.Label(f, text=title, style="Section.TLabel").grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 6))
+    ttk.Label(f, text=T(title), style="Section.TLabel").grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 6))
     body = ttk.Frame(f)
     body.grid(row=1, column=0, columnspan=2, sticky="nw")
     return f, body
@@ -537,7 +553,7 @@ def section(parent, title):
 
 def tab(nb, title):
     fr = ttk.Frame(nb, padding=16)
-    nb.add(fr, text=title)
+    nb.add(fr, text=T(title))
     return fr
 
 
@@ -550,12 +566,12 @@ class StripeEditor(ttk.Frame):
         nb = ttk.Notebook(self)
         nb.pack(fill="both", expand=True)
         t1 = tab(nb, "  Streifen  ")
-        ttk.Label(t1, text="Von links nach rechts. Mit „Spiegeln“ gibst du nur die linke Hälfte ein, "
-                           "der letzte Streifen ist dann die Mitte.", style="Hint.TLabel").pack(anchor="w", pady=(0, 8))
+        ttk.Label(t1, text=T("Von links nach rechts. Mit „Spiegeln“ gibst du nur die linke Hälfte ein, "
+                             "der letzte Streifen ist dann die Mitte."), style="Hint.TLabel").pack(anchor="w", pady=(0, 8))
         self.stripes = StripeList(t1, on_change, max_width=20)
         self.stripes.pack(fill="x")
         self.mirror = tk.BooleanVar()
-        ttk.Checkbutton(t1, text="Spiegeln", variable=self.mirror, command=self._mirror,
+        ttk.Checkbutton(t1, text=T("Spiegeln"), variable=self.mirror, command=self._mirror,
                         style="Switch.TCheckbutton" if sv_ttk else "TCheckbutton").pack(anchor="w", pady=8)
         t2 = tab(nb, "  Auflagen  ")
         self.form = Form(on_change)
@@ -617,6 +633,7 @@ class BadgeEditor(ttk.Frame):
         f.add(k, 3, "wreath_size", "Größe", "float", lo=0.5, hi=1.3)
         f.add(k, 4, "wreath_x", "Versatz waagerecht", "int", lo=-200, hi=200, step=2)
         f.add(k, 5, "wreath_y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
+        f.add(k, 6, "wreath_rot", "Drehung (°)", "int", lo=-180, hi=180, step=5)
 
         s = tab(nb, "  Sterne  ")
         f.add(s, 0, "stars", "Anzahl", "int", lo=0, hi=16)
@@ -625,6 +642,7 @@ class BadgeEditor(ttk.Frame):
         f.add(s, 3, "star_size", "Größe", "float", lo=0.4, hi=1.6)
         f.add(s, 4, "star_x", "Versatz waagerecht", "int", lo=-200, hi=200, step=2)
         f.add(s, 5, "star_y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
+        f.add(s, 6, "star_rot", "Drehung (°)", "int", lo=-180, hi=180, step=5)
 
         y = tab(nb, "  Symbol  ")
         f.add(y, 0, "symbol", "Art", "combo", values=B.SYMBOLS)
@@ -635,6 +653,7 @@ class BadgeEditor(ttk.Frame):
         f.add(y, 5, "symbol_size", "Größe", "float", lo=0.2, hi=1.6)
         f.add(y, 6, "symbol_x", "Versatz waagerecht", "int", lo=-200, hi=200, step=2)
         f.add(y, 7, "symbol_y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
+        f.add(y, 8, "symbol_rot", "Drehung (°)", "int", lo=-180, hi=180, step=5)
 
         t = tab(nb, "  Text  ")
         f.add(t, 0, "text", "Text", "text")
@@ -644,13 +663,14 @@ class BadgeEditor(ttk.Frame):
         f.add(t, 4, "text_plate", "Hintergrund", "combo", values=B.TEXT_PLATES)
         f.add(t, 5, "text_x", "Versatz waagerecht", "int", lo=-200, hi=200, step=2)
         f.add(t, 6, "text_y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
+        f.add(t, 7, "text_rot", "Drehung (°)", "int", lo=-180, hi=180, step=5)
 
         x = tab(nb, "  Textur  ")
         f.add(x, 0, "texture", "Stoff", "combo", values=B.TEXTURES)
         f.add(x, 1, "fabric", "Stärke", "float")
-        ttk.Label(x, text="Seide = feine Rippen wie echte Bänder · Grosgrain = grobe Rippen · Satin = glatt "
-                          "mit Glanz\nSamt = weich und matt · Leinen = Kreuzgewebe · Köper = diagonale Bindung · "
-                          "Glatt = ohne Struktur", style="Hint.TLabel").grid(row=2, column=0, columnspan=2,
+        ttk.Label(x, text=T("Seide = feine Rippen wie echte Bänder · Grosgrain = grobe Rippen · Satin = glatt "
+                            "mit Glanz\nSamt = weich und matt · Leinen = Kreuzgewebe · Köper = diagonale Bindung · "
+                            "Glatt = ohne Struktur"), style="Hint.TLabel").grid(row=2, column=0, columnspan=2,
                                                                               sticky="w", pady=(12, 0))
 
     def load(self, item):
@@ -664,19 +684,19 @@ class ImageEditor(ttk.Frame):
         super().__init__(master, padding=16)
         self.on_change = on_change
         self.item = None
-        ttk.Label(self, text="Fertiges Bild", style="Section.TLabel").pack(anchor="w")
-        ttk.Label(self, text="Wird in der Leiste auf Ribbon-Größe gebracht und unverändert exportiert.",
+        ttk.Label(self, text=T("Fertiges Bild"), style="Section.TLabel").pack(anchor="w")
+        ttk.Label(self, text=T("Wird in der Leiste auf Ribbon-Größe gebracht und unverändert exportiert."),
                   style="Hint.TLabel").pack(anchor="w", pady=(2, 10))
         self.path = ttk.Label(self, text="")
         self.path.pack(anchor="w", pady=6)
-        ttk.Button(self, text="Anderes Bild wählen …", command=self.choose).pack(anchor="w")
+        ttk.Button(self, text=T("Anderes Bild wählen …"), command=self.choose).pack(anchor="w")
 
     def load(self, item):
         self.item = item
         self.path.config(text=item.get("path", ""))
 
     def choose(self):
-        p = filedialog.askopenfilename(filetypes=[("Bilder", "*.png *.jpg *.jpeg")])
+        p = filedialog.askopenfilename(filetypes=[(T("Bilder"), "*.png *.jpg *.jpeg")])
         if p and self.item is not None:
             self.item["path"] = p
             self.path.config(text=p)
@@ -687,15 +707,16 @@ class ImageEditor(ttk.Frame):
 class RibbonDesigner(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(f"{APP_TITLE} – {CREDIT}")
+        self.settings = self._load_settings()
+        i18n.set_lang(self.settings.get("lang") or i18n.system_lang())
+        self.title(f"{APP_TITLE} – {credit()}")
         self.geometry("1440x900")
         self.minsize(1100, 720)
-        self.settings = self._load_settings()
         self.dark = self.settings.get("dark", True)
         self._apply_theme()
         self._set_icon()
         presets = B.presets()
-        self.items: list[dict] = [copy.deepcopy(presets[n]) for n in
+        self.items: list[dict] = [self._localized(presets[n]) for n in
                                   ("Stunden 1000", "Kampfsanitäter", "Hervorragende Dienste", "Kampagne")]
         self.current = 0
         self.project_path = None
@@ -706,6 +727,7 @@ class RibbonDesigner(tk.Tk):
         self._hits = {}          # Umrisse der Elemente in der Vorschau (Grund-Einheiten)
         self._pv = None          # Abbildung Vorschau: (x0, y0, Pixel je Einheit) bzw. Leisten-Zellen
         self._drag = None
+        self._sel: list[str] = []   # in der Vorschau ausgewählte Elemente (Strg+Klick = mehrere)
         self._tree_from = None
         self._bg_key, self._bg = None, None
         self.dirty = False
@@ -731,7 +753,8 @@ class RibbonDesigner(tk.Tk):
     def _save_settings(self):
         try:
             with open(SETTINGS, "w", encoding="utf-8") as fh:
-                json.dump({"dark": self.dark}, fh)
+                self.settings.update(dark=self.dark, lang=i18n.LANG)
+                json.dump(self.settings, fh, ensure_ascii=False)
         except OSError:
             pass
 
@@ -755,7 +778,33 @@ class RibbonDesigner(tk.Tk):
         self.dark = not self.dark
         self._apply_theme()
         self._save_settings()
-        self.theme_btn.config(text="☀  Hell" if self.dark else "☾  Dunkel")
+        self.theme_btn.config(text=T("☀  Hell") if self.dark else T("☾  Dunkel"))
+
+    def set_language(self, code):
+        """Sprache umschalten und die Oberfläche neu aufbauen (Projekt bleibt erhalten)."""
+        if code == i18n.LANG:
+            return
+        i18n.set_lang(code)
+        self._save_settings()
+        view = self.var_view.get() if hasattr(self, "var_view") else "Einzeln"
+        for w in self.winfo_children():
+            w.destroy()
+        self._thumbs.clear()
+        self._bg_key = None
+        self._build_ui()
+        self.var_view.set(view)
+        self._refresh_list()
+        self._select(self.current)
+        self._update_title()
+        self.after(150, self.update_preview)
+
+    @staticmethod
+    def _localized(it):
+        """Kopie einer Vorlage mit Namen in der eingestellten Sprache."""
+        it = copy.deepcopy(it)
+        if it.get("name"):
+            it["name"] = T(it["name"])
+        return it
 
     def _set_icon(self):
         img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
@@ -775,34 +824,45 @@ class RibbonDesigner(tk.Tk):
         head = ttk.Frame(self, padding=(16, 12, 16, 8))
         head.pack(fill="x")
         ttk.Label(head, text="★  Ribbon Designer", style="Title.TLabel").pack(side="left")
-        ttk.Label(head, text="   Ordensbänder und Bild-Ribbons für Clans und Einheiten",
+        ttk.Label(head, text="   " + T("Ordensbänder und Bild-Ribbons für Clans und Einheiten"),
                   style="Sub.TLabel").pack(side="left")
-        self.theme_btn = ttk.Button(head, text="☀  Hell" if self.dark else "☾  Dunkel", command=self.toggle_theme)
+        self.theme_btn = ttk.Button(head, text=T("☀  Hell") if self.dark else T("☾  Dunkel"),
+                                    command=self.toggle_theme)
         self.theme_btn.pack(side="right")
+        # Sprache: Deutsch / English
+        self.var_lang = tk.StringVar(value=i18n.LANGS[i18n.LANG])
+        lang = ttk.Combobox(head, textvariable=self.var_lang, values=list(i18n.LANGS.values()), state="readonly",
+                            width=9)
+        lang.pack(side="right", padx=(0, 8))
+        lang.bind("<<ComboboxSelected>>", lambda e: self.after_idle(lambda: self.set_language(
+            next(c for c, n in i18n.LANGS.items() if n == self.var_lang.get()))))
+        ttk.Label(head, text="🌐").pack(side="right", padx=(0, 4))
         # Hinweis auf die EUDEF – gut sichtbar, anklickbar
-        badge = tk.Label(head, text=f"  ★  {CREDIT}  ·  portal.eudef.eu  ↗  ", cursor="hand2",
+        badge = tk.Label(head, text=f"  ★  {credit()}  ·  portal.eudef.eu  ↗  ", cursor="hand2",
                          font=(FONT, 10, "bold"), fg="#1b1b1b", bg="#d4af37", padx=6, pady=4)
         badge.pack(side="right", padx=(0, 14))
         badge.bind("<Button-1>", lambda e: webbrowser.open(CLAN_URL))
 
         bar = ttk.Frame(self, padding=(16, 0, 16, 8))
         bar.pack(fill="x")
-        mb, mn = self._menu(bar, "＋  Neu")
-        mn.add_command(label="Bild-Ribbon", command=lambda: self.add_item(B.default_badge()))
-        mn.add_command(label="Ordensband", command=lambda: self.add_item({"type": "streifen", **R.default_ribbon()}))
+        mb, mn = self._menu(bar, T("＋  Neu"))
+        mn.add_command(label=T("Bild-Ribbon"), command=lambda: self.add_item(self._localized(B.default_badge())))
+        mn.add_command(label=T("Ordensband"), command=lambda: self.add_item(
+            self._localized({"type": "streifen", **R.default_ribbon()})))
         mn.add_separator()
-        mn.add_command(label="Bild importieren …", command=self.import_image)
+        mn.add_command(label=T("Bild importieren …"), command=self.import_image)
         mb.pack(side="left")
 
-        mb, mt = self._menu(bar, "▦  Vorlagen")
+        mb, mt = self._menu(bar, T("▦  Vorlagen"))
         m_b = tk.Menu(mt, tearoff=False)
         for name, it in B.presets().items():
-            m_b.add_command(label=name, command=lambda it=it: self.add_item(it))
-        mt.add_cascade(label="Bild-Ribbons (bearbeitbar)", menu=m_b)
+            m_b.add_command(label=T(name), command=lambda it=it: self.add_item(self._localized(it)))
+        mt.add_cascade(label=T("Bild-Ribbons (bearbeitbar)"), menu=m_b)
         m_s = tk.Menu(mt, tearoff=False)
         for name, it in R.PRESETS.items():
-            m_s.add_command(label=name, command=lambda it=it: self.add_item({"type": "streifen", **it}))
-        mt.add_cascade(label="Ordensbänder (bearbeitbar)", menu=m_s)
+            m_s.add_command(label=T(name), command=lambda it=it: self.add_item(
+                self._localized({"type": "streifen", **it})))
+        mt.add_cascade(label=T("Ordensbänder (bearbeitbar)"), menu=m_s)
         m_i = tk.Menu(mt, tearoff=False)
         if os.path.isdir(TEMPLATE_DIR):
             files = sorted(f for f in os.listdir(TEMPLATE_DIR) if f.lower().endswith(".png"))
@@ -813,37 +873,39 @@ class RibbonDesigner(tk.Tk):
                 m_i.add_command(label=label, columnbreak=(i > 0 and i % 24 == 0),
                                 command=lambda fn=fn, label=label: self.add_item(
                                     {"type": "bild", "name": label, "path": os.path.join("vorlagen", fn)}))
-        mt.add_cascade(label="Fertige Entwürfe (Bilder)", menu=m_i)
+        mt.add_cascade(label=T("Fertige Entwürfe (Bilder)"), menu=m_i)
         mb.pack(side="left", padx=6)
 
-        mb, mp = self._menu(bar, "🗀  Projekt")
-        mp.add_command(label="Neues Projekt", command=self.new_project, accelerator="Strg+N")
-        mp.add_command(label="Öffnen …", command=self.open_project, accelerator="Strg+O")
-        mp.add_command(label="Speichern", command=self.save_project, accelerator="Strg+S")
-        mp.add_command(label="Speichern unter …", command=lambda: self.save_project(True))
+        mb, mp = self._menu(bar, T("🗀  Projekt"))
+        mp.add_command(label=T("Neues Projekt"), command=self.new_project, accelerator=T("Strg+N"))
+        mp.add_command(label=T("Öffnen …"), command=self.open_project, accelerator=T("Strg+O"))
+        mp.add_command(label=T("Speichern"), command=self.save_project, accelerator=T("Strg+S"))
+        mp.add_command(label=T("Speichern unter …"), command=lambda: self.save_project(True))
         mp.add_separator()
-        mp.add_command(label="Rückgängig", command=self.undo, accelerator="Strg+Z")
-        mp.add_command(label="Wiederholen", command=self.redo, accelerator="Strg+Y")
+        mp.add_command(label=T("Rückgängig"), command=self.undo, accelerator=T("Strg+Z"))
+        mp.add_command(label=T("Wiederholen"), command=self.redo, accelerator=T("Strg+Y"))
         mp.add_separator()
-        mp.add_command(label=f"{CLAN_NAME}-Portal öffnen", command=lambda: webbrowser.open(CLAN_URL))
-        mp.add_command(label="Über Ribbon Designer …", command=self.about)
+        mp.add_command(label=T("{clan}-Portal öffnen").format(clan=CLAN_NAME), command=lambda: webbrowser.open(CLAN_URL))
+        mp.add_command(label=T("Über Ribbon Designer …"), command=self.about)
         mb.pack(side="left")
 
         acc = "Accent.TButton" if sv_ttk else "TButton"
-        ttk.Button(bar, text="⤓  Leiste exportieren", style=acc, command=self.export_rack).pack(side="right")
-        mb, me = self._menu(bar, "⤓  Export")
-        me.add_command(label="Aktuellen Eintrag als PNG …", command=self.export_current)
-        me.add_command(label="Alle Einträge einzeln als PNG …", command=self.export_all)
-        me.add_command(label="Ribbon-Leiste als PNG …", command=self.export_rack)
+        ttk.Button(bar, text=T("⤓  Leiste exportieren"), style=acc, command=self.export_rack).pack(side="right")
+        mb, me = self._menu(bar, T("⤓  Export"))
+        me.add_command(label=T("Aktuellen Eintrag als PNG …"), command=self.export_current)
+        me.add_command(label=T("Alle Einträge einzeln als PNG …"), command=self.export_all)
+        me.add_command(label=T("Ribbon-Leiste als PNG …"), command=self.export_rack)
+        me.add_separator()
+        me.add_command(label=T("Für Arma 3 / Arma Reforger / Arma 4 …"), command=self.export_arma)
         mb.pack(side="right", padx=6)
         self.var_cell = tk.StringVar(value="76")
         ttk.Combobox(bar, textvariable=self.var_cell, width=5, values=["32", "48", "76", "152", "304"])\
             .pack(side="right", padx=(0, 12))
-        ttk.Label(bar, text="Leiste: Höhe je Ribbon (px)").pack(side="right", padx=(16, 6))
+        ttk.Label(bar, text=T("Leiste: Höhe je Ribbon (px)")).pack(side="right", padx=(16, 6))
         self.var_q = tk.StringVar(value="3x (1320×456)")
         ttk.Combobox(bar, textvariable=self.var_q, state="readonly", width=14,
                      values=["1x (440×152)", "2x (880×304)", "3x (1320×456)"]).pack(side="right")
-        ttk.Label(bar, text="Exportgröße").pack(side="right", padx=6)
+        ttk.Label(bar, text=T("Exportgröße")).pack(side="right", padx=6)
 
         ttk.Separator(self).pack(fill="x")
         body = ttk.PanedWindow(self, orient="horizontal")
@@ -852,8 +914,8 @@ class RibbonDesigner(tk.Tk):
         # Seitenleiste
         side = ttk.Frame(body, padding=(12, 12, 6, 12))
         body.add(side, weight=0)
-        ttk.Label(side, text="Einträge", style="Section.TLabel").pack(anchor="w")
-        ttk.Label(side, text="Reihenfolge = Rang in der Leiste", style="Hint.TLabel").pack(anchor="w", pady=(0, 8))
+        ttk.Label(side, text=T("Einträge"), style="Section.TLabel").pack(anchor="w")
+        ttk.Label(side, text=T("Reihenfolge = Rang in der Leiste"), style="Hint.TLabel").pack(anchor="w", pady=(0, 8))
         tv_fr = ttk.Frame(side)
         tv_fr.pack(fill="both", expand=True)
         self.tree = ttk.Treeview(tv_fr, columns=("typ",), show="tree", selectmode="browse", height=12)
@@ -867,14 +929,14 @@ class RibbonDesigner(tk.Tk):
         self.tree.bind("<ButtonPress-1>", self._tree_down, add="+")
         self.tree.bind("<B1-Motion>", self._tree_drag, add="+")
         self.tree.bind("<ButtonRelease-1>", self._tree_up, add="+")
-        ttk.Label(side, text="Name").pack(anchor="w", pady=(10, 2))
+        ttk.Label(side, text=T("Name")).pack(anchor="w", pady=(10, 2))
         self.var_name = tk.StringVar()
         ttk.Entry(side, textvariable=self.var_name).pack(fill="x")
         self.var_name.trace_add("write", lambda *_: self._rename())
         btns = ttk.Frame(side)
         btns.pack(fill="x", pady=(10, 0))
-        for i, (txt, cmd) in enumerate([("↑  Hoch", lambda: self.move(-1)), ("↓  Runter", lambda: self.move(1)),
-                                        ("⧉  Kopieren", self.duplicate), ("🗑  Löschen", self.delete)]):
+        for i, (txt, cmd) in enumerate([(T("↑  Hoch"), lambda: self.move(-1)), (T("↓  Runter"), lambda: self.move(1)),
+                                        (T("⧉  Kopieren"), self.duplicate), (T("🗑  Löschen"), self.delete)]):
             ttk.Button(btns, text=txt, command=cmd).grid(row=i // 2, column=i % 2, sticky="ew", padx=3, pady=3)
         btns.columnconfigure(0, weight=1)
         btns.columnconfigure(1, weight=1)
@@ -886,17 +948,17 @@ class RibbonDesigner(tk.Tk):
         main.rowconfigure(1, weight=1)
         top = ttk.Frame(main)
         top.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        ttk.Label(top, text="Vorschau", style="Section.TLabel").pack(side="left")
+        ttk.Label(top, text=T("Vorschau"), style="Section.TLabel").pack(side="left")
         self.var_view = tk.StringVar(value="Einzeln")
         seg = ttk.Frame(top)
         seg.pack(side="right")
-        for txt, val in (("Aktueller Eintrag", "Einzeln"), ("Ribbon-Leiste", "Leiste")):
+        for txt, val in ((T("Aktueller Eintrag"), "Einzeln"), (T("Ribbon-Leiste"), "Leiste")):
             ttk.Radiobutton(seg, text=txt, value=val, variable=self.var_view, command=self.update_preview,
                             style="Toggle.TButton" if sv_ttk else "TRadiobutton").pack(side="left", padx=2)
         self.var_per_row = tk.IntVar(value=3)
         ttk.Spinbox(top, from_=1, to=8, textvariable=self.var_per_row, width=4,
                     command=self.update_preview).pack(side="right", padx=(0, 16))
-        ttk.Label(top, text="Pro Reihe").pack(side="right", padx=(0, 6))
+        ttk.Label(top, text=T("Pro Reihe")).pack(side="right", padx=(0, 6))
         self.canvas = tk.Canvas(main, highlightthickness=0, height=330, background="#2c2e34")
         self.canvas.grid(row=1, column=0, sticky="nsew")
         self.canvas.bind("<Configure>", lambda e: self.schedule())
@@ -905,8 +967,14 @@ class RibbonDesigner(tk.Tk):
         self.canvas.bind("<ButtonPress-1>", self._pv_down)
         self.canvas.bind("<B1-Motion>", self._pv_drag)
         self.canvas.bind("<ButtonRelease-1>", self._pv_up)
+        self.canvas.bind("<MouseWheel>", self._pv_wheel)                       # Windows
+        self.canvas.bind("<Button-4>", lambda e: self._pv_wheel(e, 1))        # Linux
+        self.canvas.bind("<Button-5>", lambda e: self._pv_wheel(e, -1))
+        self.canvas.bind("<Escape>", lambda e: self._set_sel([]))
+        self.canvas.bind("<Control-a>", lambda e: (self._set_sel(list(self._hits)), "break")[1])
         self.hint = ttk.Label(main, text="", style="Hint.TLabel")
         self.hint.grid(row=3, column=0, sticky="w", pady=(4, 0))
+        main.bind("<Configure>", lambda e: self.hint.config(wraplength=max(e.width - 20, 300)), add="+")
 
         self.edit_box = ttk.Frame(main)
         self.edit_box.grid(row=2, column=0, sticky="nsew", pady=(10, 0))
@@ -919,10 +987,10 @@ class RibbonDesigner(tk.Tk):
 
         foot = ttk.Frame(self)
         foot.pack(fill="x", side="bottom", before=body)
-        credit = ttk.Label(foot, text=f"{CREDIT}  ·  {CLAN_URL}", style="Link.TLabel", cursor="hand2",
-                           padding=(16, 4))
-        credit.pack(side="right")
-        credit.bind("<Button-1>", lambda e: webbrowser.open(CLAN_URL))
+        link = ttk.Label(foot, text=f"{credit()}  ·  {CLAN_URL}", style="Link.TLabel", cursor="hand2",
+                         padding=(16, 4))
+        link.pack(side="right")
+        link.bind("<Button-1>", lambda e: webbrowser.open(CLAN_URL))
         self.status = ttk.Label(foot, text="", style="Hint.TLabel", padding=(16, 4))
         self.status.pack(side="left", fill="x", expand=True)
 
@@ -938,7 +1006,7 @@ class RibbonDesigner(tk.Tk):
         return self._thumbs[key]
 
     def _text(self, i, it):
-        return f"  {i + 1}.  {it.get('name', '')}\n       {TYPE_LABEL[item_type(it)]}"
+        return f"  {i + 1}.  {it.get('name', '')}\n       {T(TYPE_LABEL[item_type(it)])}"
 
     def _refresh_list(self):
         if len(self._thumbs) > 400:   # Vorschaubild-Speicher begrenzen
@@ -967,7 +1035,10 @@ class RibbonDesigner(tk.Tk):
         if not self.items:
             self.items.append(B.default_badge())
             self._refresh_list()
-        self.current = max(0, min(idx, len(self.items) - 1))
+        idx = max(0, min(idx, len(self.items) - 1))
+        if idx != self.current:
+            self._sel = []
+        self.current = idx
         it = self.items[self.current]
         self._loading_name = True
         self.var_name.set(it.get("name", ""))
@@ -1003,13 +1074,13 @@ class RibbonDesigner(tk.Tk):
         self._select(self.current)
 
     def import_image(self):
-        p = filedialog.askopenfilename(filetypes=[("Bilder", "*.png *.jpg *.jpeg")])
+        p = filedialog.askopenfilename(filetypes=[(T("Bilder"), "*.png *.jpg *.jpeg")])
         if p:
             self.add_item({"type": "bild", "name": os.path.splitext(os.path.basename(p))[0], "path": p})
 
     def duplicate(self):
         it = copy.deepcopy(self.items[self.current])
-        it["name"] = it.get("name", "") + " (Kopie)"
+        it["name"] = it.get("name", "") + T(" (Kopie)")
         self.items.insert(self.current + 1, it)
         self.current += 1
         self._refresh_list()
@@ -1018,7 +1089,7 @@ class RibbonDesigner(tk.Tk):
     def delete(self):
         if len(self.items) <= 1:
             return
-        if messagebox.askyesno(APP_TITLE, f"„{self.items[self.current].get('name', '')}“ löschen?"):
+        if messagebox.askyesno(APP_TITLE, T("„{name}“ löschen?").format(name=self.items[self.current].get('name', ''))):
             self.items.pop(self.current)
             self.current = min(self.current, len(self.items) - 1)
             self._refresh_list()
@@ -1075,7 +1146,7 @@ class RibbonDesigner(tk.Tk):
 
     def about(self):
         win = tk.Toplevel(self)
-        win.title("Über Ribbon Designer")
+        win.title(T("Über Ribbon Designer"))
         win.resizable(False, False)
         win.transient(self)
         fr = ttk.Frame(win, padding=24)
@@ -1086,13 +1157,13 @@ class RibbonDesigner(tk.Tk):
         ttk.Label(fr, image=win._ico).grid(row=0, column=0, rowspan=4, padx=(0, 20), sticky="n")
         ttk.Label(fr, text=APP_TITLE, style="Title.TLabel").grid(row=0, column=1, sticky="w")
         ttk.Label(fr, text=f"Build {BUILD}", style="Hint.TLabel").grid(row=1, column=1, sticky="w")
-        ttk.Label(fr, text=f"{CREDIT}.\nOrdensbänder und Bild-Ribbons gestalten und als PNG für die "
-                           f"Website exportieren.", justify="left").grid(row=2, column=1, sticky="w", pady=(12, 12))
+        ttk.Label(fr, text=f"{credit()}.\n" + T("Ordensbänder und Bild-Ribbons gestalten und als PNG für die "
+                                                "Website oder für Arma exportieren."), justify="left").grid(row=2, column=1, sticky="w", pady=(12, 12))
         btns = ttk.Frame(fr)
         btns.grid(row=3, column=1, sticky="w")
-        ttk.Button(btns, text=f"{CLAN_NAME}-Portal besuchen", style="Accent.TButton" if sv_ttk else "TButton",
+        ttk.Button(btns, text=T("{clan}-Portal besuchen").format(clan=CLAN_NAME), style="Accent.TButton" if sv_ttk else "TButton",
                    command=lambda: webbrowser.open(CLAN_URL)).pack(side="left")
-        ttk.Button(btns, text="Schließen", command=win.destroy).pack(side="left", padx=8)
+        ttk.Button(btns, text=T("Schließen"), command=win.destroy).pack(side="left", padx=8)
         win.update_idletasks()
         x = self.winfo_rootx() + (self.winfo_width() - win.winfo_width()) // 2
         y = self.winfo_rooty() + (self.winfo_height() - win.winfo_height()) // 3
@@ -1100,11 +1171,11 @@ class RibbonDesigner(tk.Tk):
         win.grab_set()
 
     def _update_title(self):
-        self.title(("● " if self.dirty else "") + f"{APP_TITLE} – {CREDIT}")
+        self.title(("● " if self.dirty else "") + f"{APP_TITLE} – {credit()}")
 
     def on_close(self):
         if self.dirty:
-            r = messagebox.askyesnocancel(APP_TITLE, "Änderungen am Projekt speichern?")
+            r = messagebox.askyesnocancel(APP_TITLE, T("Änderungen am Projekt speichern?"))
             if r is None:
                 return
             if r and not self.save_project():
@@ -1150,7 +1221,7 @@ class RibbonDesigner(tk.Tk):
             else:
                 img = render_item(it, 1 if fast or ch <= 300 else 2, hits=hits)
         except Exception as exc:  # noqa: BLE001
-            self.status.config(text=f"Fehler beim Zeichnen: {exc}")
+            self.status.config(text=T("Fehler beim Zeichnen: {err}").format(err=exc))
             return
         f = min((cw - 60) / img.width, (ch - 50) / img.height, 3.0)
         if abs(f - 1) > 0.03:
@@ -1180,21 +1251,28 @@ class RibbonDesigner(tk.Tk):
         self.canvas.delete("all")
         self.canvas.create_image(0, 0, image=self._tk, anchor="nw")
         if rack:
-            self.hint.config(text="Tipp: Ribbons in der Leiste mit der Maus an eine andere Stelle ziehen, "
-                                  "um die Reihenfolge zu ändern.")
+            self._sel = []
+            self.hint.config(text=T("Tipp: Ribbons in der Leiste mit der Maus an eine andere Stelle ziehen, "
+                                    "um die Reihenfolge zu ändern."))
         elif item_type(it) == "abzeichen":
-            self.hint.config(text="Tipp: Kranz, Symbol, Sterne und Text direkt in der Vorschau mit der Maus "
-                                  "verschieben.")
+            self.hint.config(text=T("Tipp: Kranz, Symbol, Sterne und Text mit der Maus ziehen · am Griff ⟳ oder mit "
+                                    "dem Mausrad drehen (Umschalt = in 15°-Schritten bzw. fein) · Strg+Klick = "
+                                    "mehrere auswählen · Strg+A = alle · Esc = keine"))
+            self._draw_sel()
         else:
             self.hint.config(text="")
-        name = os.path.basename(self.project_path) if self.project_path else "nicht gespeichert"
-        self.status.config(text=f"{len(self.items)} Einträge   ·   Projekt: {name}   ·   "
-                                f"Ausgewählt: {it.get('name', '')} ({TYPE_LABEL[item_type(it)]})")
+        name = os.path.basename(self.project_path) if self.project_path else T("nicht gespeichert")
+        self.status.config(text=T("{n} Einträge   ·   Projekt: {name}   ·   Ausgewählt: {sel} ({typ})").format(
+            n=len(self.items), name=name, sel=it.get('name', ''), typ=T(TYPE_LABEL[item_type(it)])))
 
-    # ------------------------------------------------------ Ziehen mit der Maus
-    DRAG_KEYS = {"kranz": ("wreath_x", "wreath_y", "Kranz"), "symbol": ("symbol_x", "symbol_y", "Symbol"),
-                 "sterne": ("star_x", "star_y", "Sterne"), "text": ("text_x", "text_y", "Text")}
+    # ------------------------------------------------------ Ziehen und Drehen mit der Maus
+    # Element → (Schlüssel waagerecht, senkrecht, Drehung, Anzeigename)
+    DRAG_KEYS = {"kranz": ("wreath_x", "wreath_y", "wreath_rot", "Kranz"),
+                 "symbol": ("symbol_x", "symbol_y", "symbol_rot", "Symbol"),
+                 "sterne": ("star_x", "star_y", "star_rot", "Sterne"),
+                 "text": ("text_x", "text_y", "text_rot", "Text")}
     DRAG_LIMIT = (200, 70)
+    HANDLE = 26   # Abstand des Dreh-Griffs über der Auswahl (Pixel)
 
     def _pv_unit(self, e):
         _, x0, y0, u = self._pv
@@ -1218,14 +1296,63 @@ class RibbonDesigner(tk.Tk):
                 return i
         return None
 
+    def _box(self, keys):
+        """Gemeinsamer Umriss der Elemente in Canvas-Pixeln (oder None)."""
+        if not self._pv or self._pv[0] != "item":
+            return None
+        bs = [self._hits[k] for k in keys if k in self._hits]
+        if not bs:
+            return None
+        _, x0, y0, u = self._pv
+        return (x0 + min(b[0] for b in bs) * u, y0 + min(b[1] for b in bs) * u,
+                x0 + max(b[2] for b in bs) * u, y0 + max(b[3] for b in bs) * u)
+
+    def _handle_pos(self):
+        box = self._box(self._sel)
+        if not box:
+            return None
+        return (box[0] + box[2]) / 2, max(box[1] - self.HANDLE, 10)
+
+    def _set_sel(self, keys):
+        self._sel = [k for k in keys if k in self.DRAG_KEYS]
+        self._draw_sel()
+
+    def _draw_sel(self):
+        """Ausgewählte Elemente markieren und den Dreh-Griff ⟳ darüber zeichnen."""
+        c = self.canvas
+        c.delete("sel")
+        self._sel = [k for k in self._sel if k in self._hits]
+        if not self._sel or not self._pv or self._pv[0] != "item":
+            return
+        _, x0, y0, u = self._pv
+        for k in self._sel:
+            b = self._hits[k]
+            c.create_rectangle(x0 + b[0] * u - 3, y0 + b[1] * u - 3, x0 + b[2] * u + 3, y0 + b[3] * u + 3,
+                               outline="#57c8ff", width=2, tags="sel")
+        box = self._box(self._sel)
+        hx, hy = self._handle_pos()
+        c.create_line(hx, box[1] - 3, hx, hy + 9, fill="#57c8ff", width=2, tags="sel")
+        c.create_oval(hx - 10, hy - 10, hx + 10, hy + 10, fill="#57c8ff", outline="#ffffff", width=2, tags="sel")
+        c.create_text(hx, hy, text="⟳", fill="#0b1b2b", font=(FONT, 11, "bold"), tags="sel")
+        names = " + ".join(T(self.DRAG_KEYS[k][3]) for k in self._sel)
+        rot = ""
+        if len(self._sel) == 1:
+            rot = f"   {int(self.items[self.current].get(self.DRAG_KEYS[self._sel[0]][2], 0))}°"
+        c.create_text(box[0], box[1] - 6, text=names + rot, anchor="sw", fill="#57c8ff",
+                      font=(FONT, 9, "bold"), tags="sel")
+
+    def _on_handle(self, e):
+        h = self._handle_pos() if self._sel else None
+        return bool(h) and (e.x - h[0]) ** 2 + (e.y - h[1]) ** 2 <= 14 ** 2
+
     def _pv_highlight(self, key):
         self.canvas.delete("hl")
-        if key and self._pv and self._pv[0] == "item" and key in self._hits:
+        if key and key not in self._sel and self._pv and self._pv[0] == "item" and key in self._hits:
             _, x0, y0, u = self._pv
             b = self._hits[key]
             self.canvas.create_rectangle(x0 + b[0] * u - 3, y0 + b[1] * u - 3, x0 + b[2] * u + 3, y0 + b[3] * u + 3,
                                          outline="#57c8ff", dash=(4, 3), width=1, tags="hl")
-            self.canvas.create_text(x0 + b[0] * u, y0 + b[1] * u - 6, text=self.DRAG_KEYS[key][2], anchor="sw",
+            self.canvas.create_text(x0 + b[0] * u, y0 + b[1] * u - 6, text=T(self.DRAG_KEYS[key][3]), anchor="sw",
                                     fill="#57c8ff", font=(FONT, 9, "bold"), tags="hl")
 
     def _pv_hover(self, e):
@@ -1234,12 +1361,33 @@ class RibbonDesigner(tk.Tk):
         if self._pv and self._pv[0] == "rack":
             self.canvas.config(cursor="hand2" if self._rack_cell(e) is not None else "")
             return
+        if self._on_handle(e):
+            try:
+                self.canvas.config(cursor="exchange")
+            except tk.TclError:
+                self.canvas.config(cursor="hand2")
+            self._pv_highlight(None)
+            return
         key = self._pv_element(e)
         self.canvas.config(cursor="fleur" if key else "")
         self._pv_highlight(key)
 
+    def _snapshot(self, keys):
+        """Ausgangswerte für Verschieben/Drehen: Mitte (Grund-Einheiten), x, y, Drehung je Element."""
+        it = self.items[self.current]
+        snap = {}
+        for k in keys:
+            if k not in self._hits:
+                continue
+            b = self._hits[k]
+            kx, ky, kr, _ = self.DRAG_KEYS[k]
+            snap[k] = ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, float(it.get(kx, 0)), float(it.get(ky, 0)),
+                       float(it.get(kr, 0)))
+        return snap
+
     def _pv_down(self, e):
         self._drag = None
+        self.canvas.focus_set()
         if self._pv and self._pv[0] == "rack":
             i = self._rack_cell(e)
             if i is not None:
@@ -1247,11 +1395,51 @@ class RibbonDesigner(tk.Tk):
                 if i != self.current:
                     self._select(i)
             return
+        if self._on_handle(e):
+            snap = self._snapshot(self._sel)
+            box = self._box(self._sel)
+            cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+            self._drag = ("rot", cx, cy, math.atan2(e.y - cy, e.x - cx), snap)
+            return
         key = self._pv_element(e)
-        if key:
-            it = self.items[self.current]
-            kx, ky, _ = self.DRAG_KEYS[key]
-            self._drag = ("item", key, e.x, e.y, float(it.get(kx, 0)), float(it.get(ky, 0)))
+        if e.state & 0x0004:  # Strg: Auswahl erweitern / verkleinern
+            if key:
+                self._set_sel([k for k in self._sel if k != key] if key in self._sel else self._sel + [key])
+            return
+        if not key:
+            self._set_sel([])
+            return
+        if key not in self._sel:
+            self._set_sel([key])
+        self._pv_highlight(None)
+        self._drag = ("move", e.x, e.y, self._snapshot(self._sel))
+
+    @staticmethod
+    def _norm_angle(a):
+        return int(round((a + 180) % 360 - 180))
+
+    def _apply_rotation(self, delta, snap):
+        """Elemente um delta Grad drehen. Mehrere Elemente drehen gemeinsam um ihre gemeinsame Mitte."""
+        it = self.items[self.current]
+        lx, ly = self.DRAG_LIMIT
+        if len(snap) > 1:
+            gx = (min(v[0] for v in snap.values()) + max(v[0] for v in snap.values())) / 2
+            gy = (min(v[1] for v in snap.values()) + max(v[1] for v in snap.values())) / 2
+        ca, sa = math.cos(math.radians(delta)), math.sin(math.radians(delta))
+        for k, (mx, my, vx, vy, vr) in snap.items():
+            kx, ky, kr, _ = self.DRAG_KEYS[k]
+            it[kr] = self._norm_angle(vr + delta)
+            if len(snap) > 1:  # Lage um die gemeinsame Mitte mitdrehen
+                dx, dy = mx - gx, my - gy
+                nx, ny = gx + ca * dx - sa * dy, gy + sa * dx + ca * dy
+                it[kx] = int(max(-lx, min(lx, round(vx + nx - mx))))
+                it[ky] = int(max(-ly, min(ly, round(vy + ny - my))))
+
+    def _live(self):
+        """Während des Ziehens schnell neu zeichnen."""
+        if self._job:
+            self.after_cancel(self._job)
+        self._job = self.after(30, lambda: self.update_preview(fast=True))
 
     def _pv_drag(self, e):
         if not self._drag:
@@ -1263,16 +1451,23 @@ class RibbonDesigner(tk.Tk):
                 a, b, c, d = self._pv[1][j]
                 self.canvas.create_rectangle(a - 2, b - 2, c + 2, d + 2, outline="#57c8ff", width=2, tags="hl")
             return
-        _, key, sx, sy, vx, vy = self._drag
+        if self._drag[0] == "rot":
+            _, cx, cy, a0, snap = self._drag
+            delta = math.degrees(math.atan2(e.y - cy, e.x - cx) - a0)
+            if e.state & 0x0001:  # Umschalt: in 15°-Schritten einrasten
+                delta = round(delta / 15) * 15
+            self._apply_rotation(delta, snap)
+            self._live()
+            return
+        _, sx, sy, snap = self._drag
         u = self._pv[3]
         it = self.items[self.current]
-        kx, ky, _ = self.DRAG_KEYS[key]
         lx, ly = self.DRAG_LIMIT
-        it[kx] = int(max(-lx, min(lx, round(vx + (e.x - sx) / u))))
-        it[ky] = int(max(-ly, min(ly, round(vy + (e.y - sy) / u))))
-        if self._job:
-            self.after_cancel(self._job)
-        self._job = self.after(30, lambda: (self.update_preview(fast=True), self._pv_highlight(key)))
+        for k, (_, _, vx, vy, _) in snap.items():
+            kx, ky, _, _ = self.DRAG_KEYS[k]
+            it[kx] = int(max(-lx, min(lx, round(vx + (e.x - sx) / u))))
+            it[ky] = int(max(-ly, min(ly, round(vy + (e.y - sy) / u))))
+        self._live()
 
     def _pv_up(self, e):
         d, self._drag = self._drag, None
@@ -1286,6 +1481,25 @@ class RibbonDesigner(tk.Tk):
             return
         self.editors["abzeichen"].load(self.items[self.current])
         self.changed()
+
+    def _pv_wheel(self, e, direction=None):
+        """Mausrad über einem Element (oder der Auswahl) dreht es: 5° je Raste, mit Umschalt 1°."""
+        if not self._pv or self._pv[0] != "item":
+            return
+        key = self._pv_element(e)
+        keys = self._sel if (key in self._sel or (not key and self._sel)) else ([key] if key else [])
+        if not keys:
+            return
+        if keys != self._sel:
+            self._set_sel(keys)
+        if direction is None:
+            direction = 1 if e.delta > 0 else -1
+        step = 1 if e.state & 0x0001 else 5
+        self._apply_rotation(-direction * step, self._snapshot(keys))   # Rad hoch = gegen den Uhrzeigersinn
+        self.editors["abzeichen"].load(self.items[self.current])
+        self._live()
+        self.changed()
+        return "break"
 
     def _move_to(self, i, j):
         it = self.items.pop(i)
@@ -1329,7 +1543,7 @@ class RibbonDesigner(tk.Tk):
             self.update_idletasks()
             fn()
         except Exception as exc:  # noqa: BLE001
-            messagebox.showerror(APP_TITLE, f"Export fehlgeschlagen:\n{exc}")
+            messagebox.showerror(APP_TITLE, T("Export fehlgeschlagen:\n{err}").format(err=exc))
         finally:
             self.config(cursor="")
 
@@ -1337,39 +1551,164 @@ class RibbonDesigner(tk.Tk):
         it = self.items[self.current]
         p = filedialog.asksaveasfilename(defaultextension=".png",
                                          initialfile=self._safe(it.get("name", "")) + ".png",
-                                         filetypes=[("PNG-Bild", "*.png")])
+                                         filetypes=[(T("PNG-Bild"), "*.png")])
         if p:
             self._export(lambda: save_png(render_item(it, self._quality()), p))
-            self.status.config(text=f"Gespeichert: {p}")
+            self.status.config(text=T("Gespeichert: {path}").format(path=p))
 
     def export_all(self):
-        folder = filedialog.askdirectory(title="Ordner für die PNG-Dateien")
+        folder = filedialog.askdirectory(title=T("Ordner für die PNG-Dateien"))
         if not folder:
             return
 
         def run():
             for i, it in enumerate(self.items, 1):
-                self.status.config(text=f"Exportiere {i}/{len(self.items)} …")
+                self.status.config(text=T("Exportiere {i}/{n} …").format(i=i, n=len(self.items)))
                 self.update_idletasks()
                 save_png(render_item(it, self._quality()),
                          os.path.join(folder, f"{i:02d}_{self._safe(it.get('name', ''))}.png"))
         self._export(run)
-        self.status.config(text=f"{len(self.items)} Dateien gespeichert in {folder}")
+        self.status.config(text=T("{n} Dateien gespeichert in {folder}").format(n=len(self.items), folder=folder))
 
     def export_rack(self):
-        p = filedialog.asksaveasfilename(defaultextension=".png", initialfile="ribbon_leiste.png",
-                                         filetypes=[("PNG-Bild", "*.png")])
+        p = filedialog.asksaveasfilename(defaultextension=".png", initialfile=T("ribbon_leiste.png"),
+                                         filetypes=[(T("PNG-Bild"), "*.png")])
         if p:
             cell = self._int(self.var_cell, 76)
             self._export(lambda: save_png(render_rack(self.items, self._int(self.var_per_row, 3), cell_h=cell,
                                                       gap=max(1, cell // 30)), p))
-            self.status.config(text=f"Gespeichert: {p}")
+            self.status.config(text=T("Gespeichert: {path}").format(path=p))
+
+    # ------------------------------------------------------ Export für Arma
+    def export_arma(self):
+        """Dialog: Ribbons als Arma-3-Abzeichen (.paa + config) oder für Arma Reforger / Arma 4 exportieren."""
+        win = tk.Toplevel(self)
+        win.title(T("Für Arma exportieren"))
+        win.resizable(False, False)
+        win.transient(self)
+        fr = ttk.Frame(win, padding=20)
+        fr.pack(fill="both", expand=True)
+        st = self.settings
+        game = tk.StringVar(value=st.get("arma_game", "a3"))
+        what = tk.StringVar(value="current")
+        fmt = tk.StringVar()
+        prefix = tk.StringVar(value=st.get("arma_prefix", CLAN_NAME))
+        author = tk.StringVar(value=st.get("arma_author", CLAN_NAME))
+        folder = tk.StringVar(value=st.get("arma_folder", os.path.expanduser("~")))
+        tool = A.find_imagetopaa()
+        use_tool = tk.BooleanVar(value=bool(tool))
+        fmts = {}
+
+        def row(r, label, widget):
+            ttk.Label(fr, text=T(label)).grid(row=r, column=0, sticky="nw", pady=6, padx=(0, 14))
+            widget.grid(row=r, column=1, sticky="w", pady=6)
+
+        g = ttk.Frame(fr)
+        for val, txt in (("a3", "Arma 3"), ("enf", "Arma Reforger / Arma 4 (Enfusion)")):
+            ttk.Radiobutton(g, text=T(txt), value=val, variable=game, command=lambda: update()).pack(anchor="w")
+        row(0, "Spiel", g)
+        w = ttk.Frame(fr)
+        for val, txt in (("current", "Aktueller Eintrag"), ("all", "Alle Einträge einzeln"), ("rack", "Ribbon-Leiste")):
+            ttk.Radiobutton(w, text=T(txt), value=val, variable=what).pack(anchor="w")
+        row(1, "Was", w)
+        cb = ttk.Combobox(fr, textvariable=fmt, state="readonly", width=34)
+        row(2, "Format", cb)
+        row(3, "Kürzel (Mod/Klassen)", ttk.Entry(fr, textvariable=prefix, width=18))
+        row(4, "Autor", ttk.Entry(fr, textvariable=author, width=24))
+        fo = ttk.Frame(fr)
+        ttk.Entry(fo, textvariable=folder, width=38).pack(side="left")
+        ttk.Button(fo, text=T("Durchsuchen …"), command=lambda: folder.set(
+            filedialog.askdirectory(parent=win, initialdir=folder.get()) or folder.get())).pack(side="left", padx=6)
+        row(5, "Zielordner", fo)
+        style = "Switch.TCheckbutton" if sv_ttk else "TCheckbutton"
+        if tool:
+            tool_w = ttk.Checkbutton(fr, text=T("Offizielles ImageToPAA aus den Arma 3 Tools benutzen"),
+                                     variable=use_tool, style=style)
+        else:
+            tool_w = ttk.Label(fr, text=T("Arma 3 Tools nicht gefunden – .paa wird vom Ribbon Designer selbst "
+                                          "erzeugt (DXT5)."), style="Hint.TLabel")
+        tool_w.grid(row=6, column=1, sticky="w", pady=(2, 6))
+        info = ttk.Label(fr, text="", style="Hint.TLabel", justify="left", wraplength=480)
+        info.grid(row=7, column=0, columnspan=2, sticky="w", pady=(8, 12))
+
+        def update():
+            a3 = game.get() == "a3"
+            keys = list(A.ARMA3_TARGETS if a3 else A.ENFUSION_TARGETS)
+            fmts.clear()
+            fmts.update({T(k): k for k in keys})
+            cb.config(values=list(fmts))
+            want = st.get("arma_fmt_" + game.get())
+            fmt.set(T(want) if want in keys else T(keys[0]))
+            for wdg in (tool_w,):
+                wdg.grid() if a3 else wdg.grid_remove()
+            info.config(text=T("Arma 3: .paa-Texturen, config.cpp (Mod), description.ext (Mission), squad.xml. "
+                               "Größen sind Zweierpotenzen.") if a3 else
+                        T("Arma Reforger / Arma 4: .tif und .png in Zweierpotenz-Größe – die Workbench macht daraus "
+                          ".edds.") + "\n" + T("Arma 4 erscheint voraussichtlich 2027 und nutzt wie Reforger die "
+                                               "Enfusion-Engine."))
+        update()
+
+        def go():
+            target = fmts.get(fmt.get())
+            if not folder.get() or not os.path.isdir(folder.get()):
+                messagebox.showwarning(APP_TITLE, T("Bitte einen Zielordner wählen."), parent=win)
+                return
+            st.update(arma_game=game.get(), arma_prefix=prefix.get(), arma_author=author.get(),
+                      arma_folder=folder.get(), **{"arma_fmt_" + game.get(): target})
+            self._save_settings()
+            win.destroy()
+            self._export(lambda: self._arma_run(game.get(), what.get(), target, prefix.get().strip(),
+                                                author.get().strip(), folder.get(), tool if use_tool.get() else None))
+
+        btns = ttk.Frame(fr)
+        btns.grid(row=8, column=0, columnspan=2, sticky="e")
+        ttk.Button(btns, text=T("Exportieren"), style="Accent.TButton" if sv_ttk else "TButton",
+                   command=go).pack(side="left")
+        ttk.Button(btns, text=T("Abbrechen"), command=win.destroy).pack(side="left", padx=(8, 0))
+        win.update_idletasks()
+        x = self.winfo_rootx() + (self.winfo_width() - win.winfo_width()) // 2
+        y = self.winfo_rooty() + (self.winfo_height() - win.winfo_height()) // 3
+        win.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+        win.grab_set()
+        return win
+
+    def _arma_run(self, game, what, target, prefix, author, folder, tool):
+        sizes = A.ARMA3_TARGETS if game == "a3" else A.ENFUSION_TARGETS
+        q = 2 if sizes[target][0] <= 512 else 3
+        if what == "rack":
+            entries = [(T("Ribbon-Leiste"), render_rack(self.items, self._int(self.var_per_row, 3), cell_h=152 * q // 2,
+                                                        gap=2))]
+        else:
+            items = self.items if what == "all" else [self.items[self.current]]
+            entries = []
+            for i, it in enumerate(items, 1):
+                self.status.config(text=T("Exportiere {i}/{n} …").format(i=i, n=len(items)))
+                self.update_idletasks()
+                entries.append((it.get("name", "") or "Ribbon", render_item(it, q)))
+        if game == "a3":
+            root, done = A.export_arma3(entries, folder, target, prefix or CLAN_NAME, author, tool, save_png)
+            text = A.README_ARMA3[i18n.LANG].format(addon=os.path.basename(root), prefix=A.safe_class(prefix or CLAN_NAME))
+            name = "Arma 3"
+        else:
+            root, done = A.export_enfusion(entries, folder, target, prefix or CLAN_NAME, save_png)
+            text = A.README_ENFUSION[i18n.LANG]
+            name = "Arma Reforger / Arma 4"
+        with open(os.path.join(root, T("LIESMICH.txt")), "w", encoding="utf-8") as fh:
+            fh.write(text + f"\n\n{APP_TITLE} – {credit()} ({CLAN_URL})\n")
+        self.status.config(text=T("Gespeichert: {path}").format(path=root))
+        messagebox.showinfo(APP_TITLE, T("{n} Ribbons für {game} exportiert nach:\n{folder}\n\nAnleitung: "
+                                         "LIESMICH.txt im Ordner.").format(n=len(done), game=name, folder=root))
+        if sys.platform.startswith("win"):
+            try:
+                os.startfile(root)  # noqa: S606 – Explorer mit dem Ergebnis öffnen
+            except OSError:
+                pass
 
     # ------------------------------------------------------ Projekt
     def _ask_discard(self):
         if not self.dirty:
             return True
-        r = messagebox.askyesnocancel(APP_TITLE, "Änderungen am aktuellen Projekt vorher speichern?")
+        r = messagebox.askyesnocancel(APP_TITLE, T("Änderungen am aktuellen Projekt vorher speichern?"))
         return r is not None and (not r or self.save_project())
 
     def _reset_history(self):
@@ -1381,7 +1720,7 @@ class RibbonDesigner(tk.Tk):
 
     def new_project(self):
         if self._ask_discard():
-            self.items = [B.default_badge()]
+            self.items = [self._localized(B.default_badge())]
             self.project_path = None
             self.current = 0
             self._refresh_list()
@@ -1391,7 +1730,7 @@ class RibbonDesigner(tk.Tk):
     def open_project(self):
         if not self._ask_discard():
             return
-        p = filedialog.askopenfilename(filetypes=[("Ribbon-Projekt", "*.ribbons.json *.json")])
+        p = filedialog.askopenfilename(filetypes=[(T("Ribbon-Projekt"), "*.ribbons.json *.json")])
         if not p:
             return
         try:
@@ -1400,7 +1739,7 @@ class RibbonDesigner(tk.Tk):
             items = data.get("items") or data.get("ribbons")
             assert isinstance(items, list) and items
         except Exception as exc:  # noqa: BLE001
-            messagebox.showerror(APP_TITLE, f"Datei konnte nicht gelesen werden:\n{exc}")
+            messagebox.showerror(APP_TITLE, T("Datei konnte nicht gelesen werden:\n{err}").format(err=exc))
             return
         fixed = []
         for it in items:
@@ -1424,15 +1763,15 @@ class RibbonDesigner(tk.Tk):
         p = self.project_path
         if ask or not p:
             p = filedialog.asksaveasfilename(defaultextension=".ribbons.json", initialfile="clan.ribbons.json",
-                                             filetypes=[("Ribbon-Projekt", "*.ribbons.json")])
+                                             filetypes=[(T("Ribbon-Projekt"), "*.ribbons.json")])
         if not p:
             return False
         try:
             with open(p, "w", encoding="utf-8") as fh:
-                json.dump({"version": 4, "per_row": self._int(self.var_per_row, 3), "items": self.items},
+                json.dump({"version": 5, "per_row": self._int(self.var_per_row, 3), "items": self.items},
                           fh, ensure_ascii=False, indent=2)
         except OSError as exc:
-            messagebox.showerror(APP_TITLE, f"Speichern fehlgeschlagen:\n{exc}")
+            messagebox.showerror(APP_TITLE, T("Speichern fehlgeschlagen:\n{err}").format(err=exc))
             return False
         self.project_path = p
         SEARCH_DIRS[:] = [os.path.dirname(p)]
@@ -1457,7 +1796,7 @@ def main():
         try:
             r = tk.Tk()
             r.withdraw()
-            messagebox.showerror(APP_TITLE, "Das Programm konnte nicht starten:\n\n" + text[-1500:])
+            messagebox.showerror(APP_TITLE, T("Das Programm konnte nicht starten:\n\n") + text[-1500:])
         except Exception:  # noqa: BLE001
             pass
         sys.exit(1)
