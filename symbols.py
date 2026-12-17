@@ -114,6 +114,19 @@ class _Ref:
         return v * self.sc
 
 
+def _plain(prims, h=0.66):
+    """Nur Silhouette: keine Gravuren, Schlitze oder Stufen – eine glatte Metallfläche."""
+    out = []
+    for p in prims:
+        if p[0] == "P":
+            out.append(("P", p[1], h))
+        elif p[0] == "L":
+            out.append(("L", p[1], p[2], h))
+        elif p[0] == "H":
+            out.append(p)
+    return out
+
+
 def _rifle():
     """Sturmgewehr im M4-Stil (Maßskizze 403 px breit)."""
     f = _Ref(203, 80, 0.565)
@@ -578,7 +591,7 @@ def _skull_bones():
 
 
 def _skull_rifles():
-    rifle = _rifle()
+    rifle = _plain(_rifle())
     return (place(rifle, 0.9, 0, 6, -33, dh=-0.12) + place(rifle, 0.9, 0, 6, 33, mirror=True, dh=-0.12)
             + place(_skull(), 0.7, 0, -2, dh=0.1))
 
@@ -612,10 +625,10 @@ def _skull_wings():
 
 
 WEAPON_SYMBOLS = {
-    "Scharfschütze": _sniper,
-    "Schütze (Gewehr)": _rifle,
-    "MG-Schütze": _mg,
-    "Panzerabwehr (RPG)": _rpg,
+    "Scharfschütze": lambda: _plain(_sniper()),
+    "Schütze (Gewehr)": lambda: _plain(_rifle()),
+    "MG-Schütze": lambda: _plain(_mg()),
+    "Panzerabwehr (RPG)": lambda: _plain(_rpg()),
     "Panzer": _tank,
     "Flugzeug / Jet": _jet,
     "Hubschrauber": _heli,
