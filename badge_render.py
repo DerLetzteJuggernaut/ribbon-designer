@@ -774,6 +774,8 @@ def render_badge(item, scale=1, base_dir=""):
     x0, x1 = _edges(img, item, W, H, k)
     if item.get("gold_bars"):
         _gold_bars(img, W, H, k, x0, x1)
+    # Stoffstruktur nur auf das Band – Metallteile liegen sauber darüber
+    img = _fabric(img, float(item.get("fabric", 0.7)), k, item.get("texture", "Seide"))
     cx = W / 2
 
     # Kranz
@@ -809,7 +811,7 @@ def render_badge(item, scale=1, base_dir=""):
     elif sym in WEAPON_SYMBOLS:
         tint = item.get("symbol_tint", "Original")
         metal = tint if tint in METALS else {"Dunkel": "Bronze"}.get(tint, item.get("wreath_metal", "Gold"))
-        draw_weapon(img, sym, scx, sy, ssize, metal, k, bool(item.get("symbol_crossed", False)), _metal_shape)
+        draw_weapon(img, sym, scx, sy, ssize, metal, k, bool(item.get("symbol_crossed", False)), METALS)
     elif sym == "Eigenes Bild":
         path = item.get("symbol_file", "")
         if path and not os.path.isabs(path):
@@ -832,7 +834,6 @@ def render_badge(item, scale=1, base_dir=""):
     _draw_text(img, item.get("text", ""), item.get("text_pos", "Mitte"), item.get("text_color", "#d4af37"),
                float(item.get("text_size", 1.0)), k, W, H, (x0, x1), item.get("text_plate", "Keine"))
 
-    img = _fabric(img, float(item.get("fabric", 0.7)), k, item.get("texture", "Seide"))
     return img.resize((W // SS, H // SS), Image.LANCZOS)
 
 
@@ -894,7 +895,7 @@ def presets():
                              symbol_tint="Gold", edge_color="#2a0507")
     out["Panzerbesatzung"] = _b(bg_mirror=True, name="Panzerbesatzung", bg_stripes=[{"color": "#111111", "width": 40},
                                 {"color": "#f2a0c0", "width": 6}, {"color": "#1c1c1c", "width": 14}],
-                                symbol="Panzer", symbol_tint="Silber", symbol_y=-10, symbol_size=0.7, wreath=True,
+                                symbol="Panzer", symbol_tint="Silber", symbol_y=-10, symbol_size=0.6, wreath=True,
                                 wreath_style="Eichenlaub – Rund", wreath_metal="Silber", edge_color="#000000")
     out["Pilot (Jet)"] = _b(bg_mirror=True, name="Pilot", bg_stripes=navy, symbol="Flugzeug / Jet", symbol_tint="Gold",
                             symbol_y=-10, symbol_size=0.85, wreath=True, wreath_style="Lorbeer – Rund", edge_color="#0b1f44")
@@ -907,6 +908,15 @@ def presets():
                                 {"color": "#3b4a24", "width": 34}], symbol="Fallschirmjäger", symbol_tint="Silber",
                                 symbol_y=-4, wreath=True, wreath_style="Eichenlaub – Schwingen",
                                 wreath_metal="Gold", edge_color="#1d2612")
+    black = [{"color": "#0d0d0d", "width": 34}, {"color": "#8b0000", "width": 4}, {"color": "#1a1a1a", "width": 24}]
+    out["Totenkopf (Spezialeinheit)"] = _b(bg_mirror=True, name="Spezialeinheit", bg_stripes=black,
+                                         symbol="Totenkopf mit Knochen", symbol_tint="Silber", symbol_size=1.3, edge_color="#000000")
+    out["Totenkopf mit Gewehren"] = _b(bg_mirror=True, name="Totenkopf Gewehre", bg_stripes=black,
+                                       symbol="Totenkopf mit Gewehren", symbol_tint="Silber", symbol_size=1.3, edge_color="#000000",
+                                       edge_gold=True)
+    out["Totenkopf mit Schwingen (Gold)"] = _b(bg_mirror=True, name="Totenkopf Schwingen", bg_stripes=black,
+                                               symbol="Totenkopf mit Schwingen", symbol_tint="Gold", symbol_size=1.3,
+                                               edge_color="#000000", gold_bars=True)
     out["Teamkill mit Plakette"] = _b(name="Teamkill", bg_stripes=[{"color": "#5b2a86", "width": 1}],
                                       edge_color="#ffffff", edge_width=5, edge_black=False, symbol="Fadenkreuz",
                                       symbol_tint="Silber", symbol_size=0.8, symbol_y=-14, text="TEAMKILL",

@@ -35,7 +35,8 @@ Doppelklick = Farbe. Dazu Schnellfarben, „＋ Links/Rechts“, „Gleich breit
   - Sterne: Reihe, „1 oben, 2 unten“, links und rechts, Kreis (Europasterne), unter dem Kranz
   - Symbol: rotes Kreuz, großer Stern, Eichenlaub-Zweig, **Waffengattungen** (Scharfschütze, Schütze, MG,
     Panzerabwehr/RPG, Panzer, Jet, Hubschrauber, Fallschirmjäger, Pionier, Fernmelder, Artillerie, Aufklärung,
-    Drohne, Granate, Fadenkreuz, Kampfmesser, Logistik, Marine) in Metall – auf Wunsch „gekreuzt“ –
+    Drohne, Granate, Fadenkreuz, Kampfmesser, Logistik, Marine) und **Totenköpfe** (einzeln, mit Knochen,
+    Gewehren, Messern oder Schwingen) als geprägtes Metall mit Tiefe – auf Wunsch „gekreuzt“ –
     oder **eigenes Bild** (PNG, auf Wunsch gold/silber eingefärbt)
   - Text (z. B. „TK“ links und rechts, „1000 M“), Farbe, Größe, Position, Hintergrund: Metallplatte
     (Gold, Silber, dunkles Messing), schwarz mit Goldrand oder Schriftband
