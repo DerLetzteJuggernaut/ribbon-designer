@@ -74,7 +74,8 @@ Doppelklick = Farbe. Dazu Schnellfarben, „＋ Links/Rechts“, „Gleich breit
     oder **eigenes Bild** (PNG, auf Wunsch gold/silber eingefärbt)
   - Text (z. B. „TK“ links und rechts, „1000 M“), Farbe, Größe, Position, Hintergrund: Metallplatte
     (Gold, Silber, dunkles Messing), schwarz mit Goldrand oder Schriftband
-- **Ordensband**: klassische Bandschnalle aus Streifen mit Sternen/Eichenlaub
+- **Ordensband**: klassische Bandschnalle aus Streifen mit Sternen/Eichenlaub-Auflagen und Rahmen – dazu dieselben
+  Möglichkeiten wie beim Bild-Ribbon (Kranz, Sterne, Symbole, weitere Symbole, Text, Drehen, Spiegeln, Kopieren)
 - **Bild**: fertiges PNG, z. B. die 48 Entwürfe im Ordner `vorlagen`
 
 ## Vorlagen

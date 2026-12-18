@@ -59,6 +59,7 @@ APP_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE_DIR = os.path.join(APP_DIR, "vorlagen")
 SETTINGS = os.path.join(os.path.expanduser("~"), ".ribbon_designer.json")
 TYPE_LABEL = {"streifen": "Ordensband", "abzeichen": "Bild-Ribbon", "bild": "Bild"}
+ELEMENT_TYPES = ("abzeichen", "streifen")   # Einträge mit Kranz, Sterne, Symbolen und Text
 CELL_W, CELL_H = 440, 152
 THUMB_W, THUMB_H = 96, 33
 FONT = "Segoe UI" if sys.platform.startswith("win") else "DejaVu Sans"
@@ -67,6 +68,23 @@ FONT = "Segoe UI" if sys.platform.startswith("win") else "DejaVu Sans"
 # ======================================================== Rendering
 def item_type(item):
     return item.get("type", "streifen")
+
+
+ELEMENT_KEYS = ("wreath", "star", "symbol", "text", "extra_symbols")
+
+
+def ribbon_item(it=None):
+    """Ordensband mit allen Standardwerten – auch für Kranz, Sterne, Symbole und Text."""
+    extra = {k: v for k, v in B.default_badge().items() if k.startswith(ELEMENT_KEYS) and k != "texture"}
+    return B.upgrade({**extra, **R.default_ribbon(), **(it or {}), "type": "streifen"})
+
+
+def render_only(item, keys, quality=2):
+    """Nur die gewählten Elemente auf durchsichtigem Grund (zum Kopieren als Bild)."""
+    fn = B.render_badge if item_type(item) == "abzeichen" else B.render_ribbon_full
+    img = fn(item, quality, base_dir=APP_DIR, only=set(keys))
+    bb = img.getchannel("A").getbbox()
+    return img.crop(bb) if bb else img
 
 
 SEARCH_DIRS: list[str] = []   # z. B. Ordner des geöffneten Projekts
@@ -119,7 +137,7 @@ def _render_item(item, quality, hits):
         path = item.get("path", "")
         im = B.open_image(path if path.startswith("data:") else resolve(path))
         return im if im is not None else Image.new("RGBA", (CELL_W, CELL_H), (90, 0, 0, 255))
-    return R.render_ribbon(item, scale=max(1, quality * 4))
+    return B.render_ribbon_full(item, scale=quality, base_dir=APP_DIR, hits=hits)
 
 
 def rack_layout(n, per_row=3, cell_h=76, gap=2):
@@ -570,76 +588,10 @@ def tab(nb, title):
 
 
 # ======================================================== Editoren
-class StripeEditor(ttk.Frame):
-    def __init__(self, master, on_change):
-        super().__init__(master)
-        self.on_change = on_change
-        self.item = None
-        nb = ttk.Notebook(self)
-        nb.pack(fill="both", expand=True)
-        t1 = tab(nb, "  Streifen  ")
-        ttk.Label(t1, text=T("Von links nach rechts. Mit „Spiegeln“ gibst du nur die linke Hälfte ein, "
-                             "der letzte Streifen ist dann die Mitte."), style="Hint.TLabel").pack(anchor="w", pady=(0, 8))
-        self.stripes = StripeList(t1, on_change, max_width=20)
-        self.stripes.pack(fill="x")
-        self.mirror = tk.BooleanVar()
-        ttk.Checkbutton(t1, text=T("Spiegeln"), variable=self.mirror, command=self._mirror,
-                        style="Switch.TCheckbutton" if sv_ttk else "TCheckbutton").pack(anchor="w", pady=8)
-        t2 = tab(nb, "  Auflagen  ")
-        self.form = Form(on_change)
-        self.form.add(t2, 0, "device", "Auflage", "combo", values=R.DEVICE_TYPES)
-        self.form.add(t2, 1, "count", "Anzahl", "int", lo=1, hi=5)
-        self.form.add(t2, 2, "metal", "Metall", "combo", values=list(R.METALS))
-        self.form.add(t2, 3, "frame", "Rahmen", "combo", values=R.FRAME_TYPES)
-        t3 = tab(nb, "  Textur  ")
-        self.form.add(t3, 0, "texture", "Stoff", "combo", values=R.TEXTURES)
-        self.form.add(t3, 1, "shine", "Glanz / Stärke", "float")
+class ElementTabs:
+    """Reiter für Kranz, Sterne, Symbol, weitere Symbole und Text – gemeinsam für Bild-Ribbon und Ordensband."""
 
-    def _mirror(self):
-        if self.item is not None:
-            self.item["mirror"] = bool(self.mirror.get())
-            self.stripes.redraw()
-            self.on_change()
-
-    def load(self, item):
-        self.item = item
-        self.mirror.set(item.get("mirror", True))
-        self.stripes.bind_list(item["stripes"], lambda: bool(item.get("mirror", True)))
-        self.form.load(item)
-
-
-class BadgeEditor(ttk.Frame):
-    def __init__(self, master, on_change):
-        super().__init__(master)
-        self.on_change = on_change
-        self.item = None
-        self.form = f = Form(lambda: (self.stripes.redraw(), on_change()))
-        self.nb = nb = ttk.Notebook(self)
-        nb.pack(fill="both", expand=True)
-
-        g = tab(nb, "  Grund  ")
-        self.stripes = StripeList(g, None)
-        self.stripes.on_change = on_change
-        self.stripes.grid(row=0, column=0, sticky="ew")
-        g.columnconfigure(0, weight=1)
-        opts = ttk.Frame(g)
-        opts.grid(row=1, column=0, sticky="w", pady=(14, 0))
-        for i, (key, label, kind, kw) in enumerate((
-                ("bg_vertical", "Senkrecht", "bool", {}),
-                ("bg_mirror", "Spiegeln", "bool", {}),
-                ("bg_effect", "Effekt", "combo", {"values": B.BG_EFFECTS, "width": 17}),
-                ("bg_vignette", "Abdunklung", "float", {}))):
-            sub = ttk.Frame(opts)
-            sub.grid(row=0, column=i, padx=(0, 26), sticky="w")
-            f.add(sub, 0, key, label, kind, **kw)
-
-        r = tab(nb, "  Rand  ")
-        f.add(r, 0, "edge_color", "Farbe", "color")
-        f.add(r, 1, "edge_width", "Breite (% je Seite)", "int", lo=0, hi=20)
-        f.add(r, 2, "edge_black", "Schwarze Linie", "bool")
-        f.add(r, 3, "edge_gold", "Goldene Linie", "bool")
-        f.add(r, 4, "gold_bars", "Goldleisten oben/unten", "bool")
-
+    def _build_element_tabs(self, nb, f):
         k = tab(nb, "  Kranz  ")
         f.add(k, 0, "wreath", "Kranz anzeigen", "bool")
         f.add(k, 1, "wreath_style", "Form", "combo", values=B.WREATH_STYLES)
@@ -688,19 +640,8 @@ class BadgeEditor(ttk.Frame):
 
         self._build_extras(tab(nb, "  Weitere Symbole  "))
 
-        x = tab(nb, "  Textur  ")
-        f.add(x, 0, "texture", "Stoff", "combo", values=B.TEXTURES)
-        f.add(x, 1, "fabric", "Stärke", "float")
-        ttk.Label(x, text=T("Seide = feine Rippen wie echte Bänder · Grosgrain = grobe Rippen · Satin = glatt "
-                            "mit Glanz\nSamt = weich und matt · Leinen = Kreuzgewebe · Köper = diagonale Bindung · "
-                            "Glatt = ohne Struktur"), style="Hint.TLabel").grid(row=2, column=0, columnspan=2,
-                                                                              sticky="w", pady=(12, 0))
-
-    def load(self, item):
+    def _load_elements(self, item):
         self.item = item
-        self.form.item = None
-        self.stripes.bind_list(item["bg_stripes"], lambda: bool(item.get("bg_mirror", False)))
-        self.form.load(item)
         item.setdefault("extra_symbols", [])
         self.show_extra(min(getattr(self, "_extra_i", 0), len(item["extra_symbols"]) - 1))
 
@@ -798,6 +739,100 @@ class BadgeEditor(ttk.Frame):
             ex.pop(self._extra_i)
             self.show_extra(self._extra_i - 1 if self._extra_i >= len(ex) else self._extra_i)
             self.on_change()
+
+
+class StripeEditor(ElementTabs, ttk.Frame):
+    def __init__(self, master, on_change):
+        super().__init__(master)
+        self.on_change = on_change
+        self.item = None
+        self.nb = nb = ttk.Notebook(self)
+        nb.pack(fill="both", expand=True)
+        t1 = tab(nb, "  Streifen  ")
+        ttk.Label(t1, text=T("Von links nach rechts. Mit „Spiegeln“ gibst du nur die linke Hälfte ein, "
+                             "der letzte Streifen ist dann die Mitte."), style="Hint.TLabel").pack(anchor="w", pady=(0, 8))
+        self.stripes = StripeList(t1, on_change, max_width=20)
+        self.stripes.pack(fill="x")
+        self.mirror = tk.BooleanVar()
+        ttk.Checkbutton(t1, text=T("Spiegeln"), variable=self.mirror, command=self._mirror,
+                        style="Switch.TCheckbutton" if sv_ttk else "TCheckbutton").pack(anchor="w", pady=8)
+        t2 = tab(nb, "  Auflagen  ")
+        self.form = Form(on_change)
+        self.form.add(t2, 0, "device", "Auflage", "combo", values=R.DEVICE_TYPES)
+        self.form.add(t2, 1, "count", "Anzahl", "int", lo=1, hi=5)
+        self.form.add(t2, 2, "metal", "Metall", "combo", values=list(R.METALS))
+        self.form.add(t2, 3, "frame", "Rahmen", "combo", values=R.FRAME_TYPES)
+        # dieselben Elemente wie beim Bild-Ribbon
+        self._build_element_tabs(nb, self.form)
+        t3 = tab(nb, "  Textur  ")
+        self.form.add(t3, 0, "texture", "Stoff", "combo", values=R.TEXTURES)
+        self.form.add(t3, 1, "shine", "Glanz / Stärke", "float")
+
+    def _mirror(self):
+        if self.item is not None:
+            self.item["mirror"] = bool(self.mirror.get())
+            self.stripes.redraw()
+            self.on_change()
+
+    def load(self, item):
+        self.item = item
+        self.mirror.set(item.get("mirror", True))
+        self.stripes.bind_list(item["stripes"], lambda: bool(item.get("mirror", True)))
+        self.form.item = None
+        self.form.load(item)
+        self._load_elements(item)
+
+
+class BadgeEditor(ElementTabs, ttk.Frame):
+    def __init__(self, master, on_change):
+        super().__init__(master)
+        self.on_change = on_change
+        self.item = None
+        self.form = f = Form(lambda: (self.stripes.redraw(), on_change()))
+        self.nb = nb = ttk.Notebook(self)
+        nb.pack(fill="both", expand=True)
+
+        g = tab(nb, "  Grund  ")
+        self.stripes = StripeList(g, None)
+        self.stripes.on_change = on_change
+        self.stripes.grid(row=0, column=0, sticky="ew")
+        g.columnconfigure(0, weight=1)
+        opts = ttk.Frame(g)
+        opts.grid(row=1, column=0, sticky="w", pady=(14, 0))
+        for i, (key, label, kind, kw) in enumerate((
+                ("bg_vertical", "Senkrecht", "bool", {}),
+                ("bg_mirror", "Spiegeln", "bool", {}),
+                ("bg_effect", "Effekt", "combo", {"values": B.BG_EFFECTS, "width": 17}),
+                ("bg_vignette", "Abdunklung", "float", {}))):
+            sub = ttk.Frame(opts)
+            sub.grid(row=0, column=i, padx=(0, 26), sticky="w")
+            f.add(sub, 0, key, label, kind, **kw)
+
+        r = tab(nb, "  Rand  ")
+        f.add(r, 0, "edge_color", "Farbe", "color")
+        f.add(r, 1, "edge_width", "Breite (% je Seite)", "int", lo=0, hi=20)
+        f.add(r, 2, "edge_black", "Schwarze Linie", "bool")
+        f.add(r, 3, "edge_gold", "Goldene Linie", "bool")
+        f.add(r, 4, "gold_bars", "Goldleisten oben/unten", "bool")
+
+        self._build_element_tabs(nb, f)
+
+
+        x = tab(nb, "  Textur  ")
+        f.add(x, 0, "texture", "Stoff", "combo", values=B.TEXTURES)
+        f.add(x, 1, "fabric", "Stärke", "float")
+        ttk.Label(x, text=T("Seide = feine Rippen wie echte Bänder · Grosgrain = grobe Rippen · Satin = glatt "
+                            "mit Glanz\nSamt = weich und matt · Leinen = Kreuzgewebe · Köper = diagonale Bindung · "
+                            "Glatt = ohne Struktur"), style="Hint.TLabel").grid(row=2, column=0, columnspan=2,
+                                                                              sticky="w", pady=(12, 0))
+
+    def load(self, item):
+        self.item = item
+        self.form.item = None
+        self.stripes.bind_list(item["bg_stripes"], lambda: bool(item.get("bg_mirror", False)))
+        self.form.load(item)
+        self._load_elements(item)
+
 
 
 class ImageEditor(ttk.Frame):
@@ -974,7 +1009,7 @@ class RibbonDesigner(tk.Tk):
         mb, mn = self._menu(bar, T("＋  Neu"))
         mn.add_command(label=T("Bild-Ribbon"), command=lambda: self.add_item(self._localized(B.default_badge())))
         mn.add_command(label=T("Ordensband"), command=lambda: self.add_item(
-            self._localized({"type": "streifen", **R.default_ribbon()})))
+            self._localized(ribbon_item())))
         mn.add_separator()
         mn.add_command(label=T("Bild importieren …"), command=self.import_image)
         mb.pack(side="left")
@@ -1199,7 +1234,7 @@ class RibbonDesigner(tk.Tk):
         if t == "abzeichen":
             it = B.upgrade({**B.default_badge(), **it})
         elif t == "streifen":
-            it = {**R.default_ribbon(), **it}
+            it = ribbon_item(it)
         self.items.append(it)
         self.current = len(self.items) - 1
         self._refresh_list()
@@ -1387,7 +1422,7 @@ class RibbonDesigner(tk.Tk):
             self._sel = []
             self.hint.config(text=T("Tipp: Ribbons in der Leiste mit der Maus an eine andere Stelle ziehen, "
                                     "um die Reihenfolge zu ändern."))
-        elif item_type(it) == "abzeichen":
+        elif item_type(it) in ELEMENT_TYPES:
             self.hint.config(text=T("Tipp: Elemente mit der Maus ziehen · am Griff ⟳ oder mit dem Mausrad drehen "
                                     "(Umschalt = 15°-Schritte bzw. fein) · Strg+Klick = mehrere · Strg+A = alle · "
                                     "Strg+C / Strg+V = kopieren / einfügen (auch Bilder aus anderen Programmen) · "
@@ -1564,7 +1599,7 @@ class RibbonDesigner(tk.Tk):
         if key not in self._sel:
             self._set_sel([key])
         if key.startswith("extra"):
-            self.editors["abzeichen"].show_extra(int(key[5:]))
+            self.editors[item_type(self.items[self.current])].show_extra(int(key[5:]))
         self._pv_highlight(None)
         self._drag = ("move", e.x, e.y, self._snapshot(self._sel))
 
@@ -1592,7 +1627,7 @@ class RibbonDesigner(tk.Tk):
         """Auswahl spiegeln (H = waagerecht, V = senkrecht). Symbole werden selbst gespiegelt, bei mehreren
         Elementen wird außerdem ihre Lage an der gemeinsamen Mitte gespiegelt."""
         it = self.items[self.current]
-        if item_type(it) != "abzeichen":
+        if item_type(it) not in ELEMENT_TYPES:
             return
         snap = self._snapshot(self._sel)
         if not snap:
@@ -1614,7 +1649,7 @@ class RibbonDesigner(tk.Tk):
                     d[ky] = int(max(-ly, min(ly, round(vy + 2 * (mid - my)))))
                 else:
                     d[kx] = int(max(-lx, min(lx, round(vx + 2 * (mid - mx)))))
-        self.editors["abzeichen"].load(it)
+        self.editors[item_type(it)].load(it)
         self.changed()
         self.update_preview()
 
@@ -1661,7 +1696,7 @@ class RibbonDesigner(tk.Tk):
             if j is not None and j != d[1]:
                 self._move_to(d[1], j)
             return
-        self.editors["abzeichen"].load(self.items[self.current])
+        self.editors[item_type(self.items[self.current])].load(self.items[self.current])
         self.changed()
 
     def _pv_wheel(self, e, direction=None):
@@ -1678,7 +1713,7 @@ class RibbonDesigner(tk.Tk):
             direction = 1 if e.delta > 0 else -1
         step = 1 if e.state & 0x0001 else 5
         self._apply_rotation(-direction * step, self._snapshot(keys))   # Rad hoch = gegen den Uhrzeigersinn
-        self.editors["abzeichen"].load(self.items[self.current])
+        self.editors[item_type(self.items[self.current])].load(self.items[self.current])
         self._live()
         self.changed()
         return "break"
@@ -1752,7 +1787,7 @@ class RibbonDesigner(tk.Tk):
             return path
         if item_type(it) == "bild":
             it["path"] = embed(it.get("path", ""), 1320)
-        elif item_type(it) == "abzeichen":
+        elif item_type(it) in ELEMENT_TYPES:
             it["symbol_file"] = embed(it.get("symbol_file", ""), 400)
             for ex in it.get("extra_symbols") or []:
                 ex["file"] = embed(ex.get("file", ""), 400)
@@ -1763,15 +1798,13 @@ class RibbonDesigner(tk.Tk):
         if not self.items:
             return
         it = self.items[self.current]
-        keys = [k for k in self._sel if self._valid(k)] if item_type(it) == "abzeichen" else []
+        keys = [k for k in self._sel if self._valid(k)] if item_type(it) in ELEMENT_TYPES else []
         try:
             if keys:
                 data = {"kind": "elements", "symbols": [self._symbol_as_extra(k) for k in keys
                                                         if k == "symbol" or k.startswith("extra")],
                         "props": {k: {p: it.get(p) for p in self.PROPS[k]} for k in keys if k in self.PROPS}}
-                img = B.render_badge(it, 2, base_dir=APP_DIR, only=set(keys))
-                bb = img.getchannel("A").getbbox()
-                img = img.crop(bb) if bb else img
+                img = render_only(it, keys)
                 msg = T("{n} Element(e) kopiert – mit Strg+V einfügen, auch in anderen Programmen als Bild.")\
                     .format(n=len(keys))
             else:
@@ -1800,7 +1833,7 @@ class RibbonDesigner(tk.Tk):
         else:
             symbols = [s for s in data.get("symbols", []) if isinstance(s, dict)]
             props = {k: v for k, v in (data.get("props") or {}).items() if k in self.PROPS and isinstance(v, dict)}
-        if item_type(self.items[self.current]) != "abzeichen":
+        if item_type(self.items[self.current]) not in ELEMENT_TYPES:
             if kind == "image":   # in eine Leiste ohne Bild-Ribbon: als fertiges Bild übernehmen
                 self.add_item({"type": "bild", "name": T("Eingefügtes Bild"), "path": B.embed_image(data, 1320)})
                 return
@@ -1823,7 +1856,7 @@ class RibbonDesigner(tk.Tk):
         for key, vals in props.items():
             it.update({p: v for p, v in vals.items() if p in self.PROPS[key]})
             new_keys.append(key)
-        ed = self.editors["abzeichen"]
+        ed = self.editors[item_type(it)]
         ed.load(it)
         if symbols:
             ed.show_extra(len(extras) - 1)
@@ -1835,7 +1868,7 @@ class RibbonDesigner(tk.Tk):
     def delete_elements(self):
         """Entf: ausgewählte Elemente entfernen (Zusatzsymbole löschen, sonst ausblenden)."""
         it = self.items[self.current]
-        if item_type(it) != "abzeichen" or not self._sel:
+        if item_type(it) not in ELEMENT_TYPES or not self._sel:
             return
         extras = it.get("extra_symbols") or []
         for k in sorted(self._sel, key=lambda k: -int(k[5:]) if k.startswith("extra") else 1):
@@ -1850,7 +1883,7 @@ class RibbonDesigner(tk.Tk):
             elif k == "text":
                 it["text"] = ""
         self._sel = []
-        self.editors["abzeichen"].load(it)
+        self.editors[item_type(it)].load(it)
         self.changed()
         self.update_preview()
 
@@ -1861,7 +1894,7 @@ class RibbonDesigner(tk.Tk):
             if key and key not in self._sel:
                 self._set_sel([key])
         m = tk.Menu(self, tearoff=False)
-        has = bool(self._sel) and item_type(self.items[self.current]) == "abzeichen"
+        has = bool(self._sel) and item_type(self.items[self.current]) in ELEMENT_TYPES
         m.add_command(label=T("Kopieren"), accelerator=T("Strg+C"), command=self.copy)
         m.add_command(label=T("Einfügen"), accelerator=T("Strg+V"), command=self.paste)
         m.add_command(label=T("Duplizieren"), state="normal" if has else "disabled",
@@ -1876,8 +1909,8 @@ class RibbonDesigner(tk.Tk):
         m.add_separator()
         m.add_command(label=T("Alles auswählen"), accelerator=T("Strg+A"),
                       command=lambda: self._set_sel(sorted(self._hits)))
-        m.add_command(label=T("＋ Symbol hinzufügen"), command=lambda: self.editors["abzeichen"].add_extra()
-                      if item_type(self.items[self.current]) == "abzeichen" else None)
+        m.add_command(label=T("＋ Symbol hinzufügen"), command=lambda: self.editors[item_type(
+            self.items[self.current])].add_extra() if item_type(self.items[self.current]) in ELEMENT_TYPES else None)
         try:
             m.tk_popup(e.x_root, e.y_root)
         finally:
@@ -2106,7 +2139,7 @@ class RibbonDesigner(tk.Tk):
             elif t == "bild":
                 fixed.append(it)
             else:
-                fixed.append({**R.default_ribbon(), "type": "streifen", **it})
+                fixed.append(ribbon_item(it))
         self.items = fixed
         self.var_per_row.set(data.get("per_row", 3))
         self.project_path = p

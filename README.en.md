@@ -76,7 +76,8 @@ double-click = colour. Plus quick colours, “＋ Left/Right”, “Equal width�
     or a **custom image** (PNG, optionally tinted gold/silver)
   - Text (e.g. “TK” left and right, “1000 M”), colour, size, position, background: metal plate
     (gold, silver, dark brass), black with gold rim or scroll banner
-- **Service ribbon**: classic ribbon bar made of stripes with stars/oak leaves
+- **Service ribbon**: classic ribbon bar made of stripes with star/oak leaf devices and a frame – plus everything
+  the picture ribbon offers (wreath, stars, symbols, extra symbols, text, rotating, mirroring, copying)
 - **Image**: a finished PNG, e.g. the 48 designs in the `vorlagen` folder
 
 ## Templates

@@ -880,7 +880,6 @@ def render_badge(item, scale=1, base_dir="", hits=None, only=None):
     "kranz", "symbol", "extra0", "extra1" …, "sterne", "text".
     only (Menge solcher Schlüssel): nur diese Elemente auf durchsichtigem Grund zeichnen (z. B. zum Kopieren)."""
     k = scale * SS
-    found = {}
     W, H = BASE_W * k, BASE_H * k
     if only is None:
         img = _background(item, W, H, k)
@@ -892,6 +891,34 @@ def render_badge(item, scale=1, base_dir="", hits=None, only=None):
     else:
         img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         x0, x1 = _edges(Image.new("RGBA", (W, H)), item, W, H, k)
+    img = _elements(img, item, k, x0, x1, base_dir, hits, only)
+    return img.resize((W // SS, H // SS), Image.LANCZOS)
+
+
+# Ordensband: Bandschnalle mit natürlichem Seitenverhältnis (105:32) – 440 Einheiten breit
+RIBBON_H = round(BASE_W * 32 / 105)
+
+
+def render_ribbon_full(item, scale=1, base_dir="", hits=None, only=None):
+    """Ordensband (Streifen + Auflagen) mit allen Elementen des Bild-Ribbons darüber:
+    Kranz, Sterne, Symbol, weitere Symbole, Text – inkl. Drehen, Spiegeln, Verschieben."""
+    import ribbon_render
+    k = scale * SS
+    W, H = BASE_W * k, RIBBON_H * k
+    if only is None:
+        base = ribbon_render.render_ribbon(item, scale=max(1, round(W / ribbon_render.BASE_W)))
+        img = base.resize((W, H), Image.LANCZOS)
+    else:
+        img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    inset = W * 0.035 if item.get("frame", "Kein") != "Kein" else 0   # Sterne nicht auf den Rahmen setzen
+    img = _elements(img, item, k, inset, W - inset, base_dir, hits, only)
+    return img.resize((W // SS, H // SS), Image.LANCZOS)
+
+
+def _elements(img, item, k, x0, x1, base_dir, hits, only):
+    """Kranz, Symbole, Sterne und Text auf img zeichnen (Größe beliebig, Einheiten = k Pixel)."""
+    found = {}
+    W, H = img.size
     cx = W / 2
     full = img
 
@@ -967,8 +994,7 @@ def render_badge(item, scale=1, base_dir="", hits=None, only=None):
     if hits is not None:
         hits.clear()
         hits.update(found)
-
-    return img.resize((W // SS, H // SS), Image.LANCZOS)
+    return img
 
 
 # ------------------------------------------------------------- Vorlagen
