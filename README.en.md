@@ -107,8 +107,14 @@ double-click = colour. Plus quick colours, “＋ Left/Right”, “Equal width�
   Reforger, runs on the Enfusion engine.
 - Each target folder contains a `README.txt` with step-by-step instructions
 
+## Use and rights
+The program is free to use, and the ribbons you create with it are yours. The source code is protected by
+copyright and may not be modified or redistributed without permission – see [LICENSE](LICENSE). Ribbon
+Designer is an unofficial fan tool and is not affiliated with Bohemia Interactive; “Arma” is a trademark of
+Bohemia Interactive a.s.
+
 ---
 
 **Ribbon Designer – originally developed for the [EUDEF](https://portal.eudef.eu/).**
-Created by **sir_calcifer** (Discord). © 2026 sir_calcifer.
+Created by **sir_calcifer** (Discord). © 2026 sir_calcifer. All rights reserved.
 If you like the tool, visit the EUDEF at [portal.eudef.eu](https://portal.eudef.eu/).

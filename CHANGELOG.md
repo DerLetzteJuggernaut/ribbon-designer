@@ -5,6 +5,13 @@ Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröf
 *Every push to `main` automatically builds a new `RibbonDesigner.exe` and publishes it under
 [Releases](../../releases) as “Version N”.*
 
+## Version 4 – 18.12.2026
+- **Nutzungsbedingungen** ([LICENSE](https://github.com/DerLetzteJuggernaut/ribbon-designer/blob/main/LICENSE)): Programm kostenlos nutzbar, erstellte Ribbons frei verwendbar,
+  Quellcode urheberrechtlich geschützt (alle Rechte vorbehalten). Hinweis „Inoffizielles Fan-Tool, nicht mit
+  Bohemia Interactive verbunden“ in beiden READMEs
+- *Terms of use ([LICENSE](https://github.com/DerLetzteJuggernaut/ribbon-designer/blob/main/LICENSE)): free to use, created ribbons are yours, source code is copyrighted (all rights
+  reserved). Both READMEs now state that this is an unofficial fan tool not affiliated with Bohemia Interactive.*
+
 ## Version 3 – 18.12.2026
 - **Ordensband mit allen Möglichkeiten des Bild-Ribbons**: Kranz, Sterne, Symbol (auch gekreuzt/Paar),
   beliebig viele weitere Symbole und Text – inklusive Verschieben, Drehen, Spiegeln, Mehrfachauswahl,

@@ -105,6 +105,12 @@ Menü „Export“ → „Für Arma 3 / Arma Reforger / Arma 4 …“ (aktueller
   wie Reforger die Enfusion-Engine.
 - Im Zielordner liegt jeweils eine `LIESMICH.txt` mit Schritt-für-Schritt-Anleitung
 
+## Nutzung und Rechte
+Das Programm darf kostenlos genutzt werden, die damit erstellten Ribbons gehören dir. Der Quellcode ist
+urheberrechtlich geschützt und darf ohne Zustimmung nicht verändert oder weitergegeben werden – Details in
+[LICENSE](LICENSE). Ribbon Designer ist ein inoffizielles Fan-Tool und steht in keiner Verbindung zu
+Bohemia Interactive; „Arma“ ist eine Marke der Bohemia Interactive a.s.
+
 ## Sprache / Language
 Oben rechts (🌐) zwischen Deutsch und Englisch umschalten – die ganze Oberfläche, alle Menüs, Listen und
 Vorlagen; Projektdateien bleiben in beiden Sprachen kompatibel. *In English: see [README.en.md](README.en.md).*
@@ -112,5 +118,5 @@ Vorlagen; Projektdateien bleiben in beiden Sprachen kompatibel. *In English: see
 ---
 
 **Ribbon Designer – ursprünglich entwickelt für die [EUDEF](https://portal.eudef.eu/).**
-Erstellt von **sir_calcifer** (Discord). © 2026 sir_calcifer.
+Erstellt von **sir_calcifer** (Discord). © 2026 sir_calcifer. Alle Rechte vorbehalten.
 Wenn dir das Tool gefällt, besuche die EUDEF auf [portal.eudef.eu](https://portal.eudef.eu/).
