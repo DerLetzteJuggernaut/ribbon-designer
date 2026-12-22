@@ -11,6 +11,7 @@ import arma_export as A  # noqa: E402
 import badge_render as B  # noqa: E402
 import clipboard as CB  # noqa: E402
 import i18n  # noqa: E402
+import ki  # noqa: E402
 
 fails = 0
 
@@ -43,7 +44,19 @@ def paa():
     return f"{img.size}, ImageToPAA: {A.find_imagetopaa()}"
 
 
+def ai_layout():
+    """Alle Vorlagen durch die KI-Prüfung schicken – ohne Modell."""
+    n = 0
+    for kind in ki.FIELDS:
+        for it in ki.templates(kind).values():
+            raw = {**ki.compact(it, kind, True), "name": "Test", "vorlage": "Keine"}
+            (B.render_badge if kind == "abzeichen" else B.render_ribbon_full)(ki.build(raw, kind), 1)
+            n += 1
+    return f"{n} Entwürfe"
+
+
 check("Zwischenablage", clip)
 check("Arma-3-Export", paa)
+check("KI-Entwurf", ai_layout)
 check("Sprache", lambda: i18n.system_lang())
 sys.exit(0)

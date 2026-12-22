@@ -26,6 +26,8 @@ import badge_render as B
 import arma_export as A
 import clipboard as CB
 import i18n
+import ki
+import ki_dialog
 from i18n import T
 
 try:
@@ -870,6 +872,8 @@ class RibbonDesigner(tk.Tk):
         self.geometry("1440x900")
         self.minsize(1100, 720)
         self.dark = self.settings.get("dark", True)
+        self.ki_server = ki.Server()   # startet erst beim ersten KI-Entwurf
+        self.ki_window = None
         self._apply_theme()
         self._set_icon()
         presets = B.presets()
@@ -1036,6 +1040,8 @@ class RibbonDesigner(tk.Tk):
                                     {"type": "bild", "name": label, "path": os.path.join("vorlagen", fn)}))
         mt.add_cascade(label=T("Fertige Entwürfe (Bilder)"), menu=m_i)
         mb.pack(side="left", padx=6)
+
+        ttk.Button(bar, text=T("✨  KI-Entwurf"), command=self.open_ki).pack(side="left", padx=(0, 6))
 
         mb, mp = self._menu(bar, T("🗀  Projekt"))
         mp.add_command(label=T("Neues Projekt"), command=self.new_project, accelerator=T("Strg+N"))
@@ -1240,6 +1246,15 @@ class RibbonDesigner(tk.Tk):
         self._refresh_list()
         self._select(self.current)
 
+    def open_ki(self):
+        """Fenster für Entwürfe mit der lokalen KI (nur einmal offen)."""
+        if self.ki_window is not None and self.ki_window.winfo_exists():
+            self.ki_window.lift()
+            self.ki_window.focus_set()
+            return
+        self.ki_window = ki_dialog.KIDialog(self, self.ki_server, render_item,
+                                            "Accent.TButton" if sv_ttk else "TButton")
+
     def import_image(self):
         p = filedialog.askopenfilename(filetypes=[(T("Bilder"), "*.png *.jpg *.jpeg")])
         if p:
@@ -1349,6 +1364,7 @@ class RibbonDesigner(tk.Tk):
             if r and not self.save_project():
                 return
         self.destroy()
+        self.ki_server.stop()
 
     # ------------------------------------------------------ Vorschau
     def changed(self):

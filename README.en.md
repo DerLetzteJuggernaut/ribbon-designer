@@ -89,6 +89,17 @@ double-click = colour. Plus quick colours, “＋ Left/Right”, “Equal width�
 - *Finished designs (images)*: 48 finished EUDEF ribbons with fabric look
 - *Service ribbons*: four example ribbon bars
 
+## AI design (runs on your own PC)
+“✨ AI design” button: describe a ribbon (e.g. “Medic ribbon, red and white, two stars”), look at up to three suggestions
+and add one as a normal editable entry. You can change existing ribbons the same way.
+
+**[➜ Guide: set up and use the AI](docs/AI-GUIDE.md)**
+
+![AI design (German interface)](docs/ki_entwurf.png)
+
+The language model (4.2 or 6.7 GB) is downloaded once, only if you want it. After that the AI is free and works without
+internet; descriptions and ribbons stay on your PC.
+
 ## Rack and export
 - Order in the list = rank; an incomplete row sits centred on top; ribbons per row adjustable
 - All kinds can be mixed in one rack

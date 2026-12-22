@@ -5,6 +5,18 @@ Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröf
 *Every push to `main` automatically builds a new `RibbonDesigner.exe` and publishes it under
 [Releases](../../releases) as “Version N”.*
 
+## Version 5 – 22.12.2026
+- **KI-Entwurf mit eigener lokaler KI** (Knopf „✨ KI-Entwurf“): Ribbon beschreiben, bis zu drei Vorschläge ansehen und
+  als normal bearbeitbaren Eintrag übernehmen. Wahlweise nah an den Vorlagen, frei oder gemischt; vorhandene Einträge
+  lassen sich per Beschreibung ändern
+- Die KI läuft nur auf dem eigenen PC. Das Sprachmodell (4,2 oder 6,7 GB) wird erst auf Wunsch geladen und lässt sich im
+  Programm wieder löschen. Ohne KI bleibt alles wie bisher
+- [Anleitung zur KI](https://github.com/DerLetzteJuggernaut/ribbon-designer/blob/main/docs/KI-ANLEITUNG.md)
+- *AI design with its own local AI (“✨ AI design” button): describe a ribbon, look at up to three suggestions and add one
+  as a normal editable entry – close to the templates, free or mixed. Existing entries can be changed by description. The
+  AI runs only on your PC; the language model (4.2 or 6.7 GB) is downloaded only if you want it and can be deleted again.
+  [Guide to the AI](https://github.com/DerLetzteJuggernaut/ribbon-designer/blob/main/docs/AI-GUIDE.md)*
+
 ## Version 4 – 18.12.2026
 - **Nutzungsbedingungen** ([LICENSE](https://github.com/DerLetzteJuggernaut/ribbon-designer/blob/main/LICENSE)): Programm kostenlos nutzbar, erstellte Ribbons frei verwendbar,
   Quellcode urheberrechtlich geschützt (alle Rechte vorbehalten). Hinweis „Inoffizielles Fan-Tool, nicht mit

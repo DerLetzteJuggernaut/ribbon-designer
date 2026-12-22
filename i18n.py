@@ -203,4 +203,60 @@ EN = {
     "{n} Element(e) eingefügt.": "{n} element(s) pasted.",
     "{copyright} · Erstellt von {author} (Discord)": "{copyright} · Created by {author} (Discord)",
     "Waagerecht spiegeln": "Mirror horizontally", "Senkrecht spiegeln": "Mirror vertically",
+    # Lokale KI
+    "✨  KI-Entwurf": "✨  AI design", "KI-Entwurf": "AI design", "Lokale KI einrichten": "Set up the local AI",
+    "Die KI macht aus einer Beschreibung einen Entwurf, den du danach normal bearbeiten kannst. Sie läuft nur auf deinem "
+    "PC: Deine Texte und Ribbons verlassen ihn nicht, und es entstehen keine Kosten. Dafür wird einmalig ein Sprachmodell "
+    "aus dem Internet geladen.":
+        "The AI turns a description into a design that you can then edit as usual. It runs only on your PC: your texts and "
+        "ribbons never leave it, and there are no costs. For this, a language model is downloaded once from the internet.",
+    "Groß: beste Entwürfe, für Grafikkarten ab 10 GB Speicher (z. B. RTX 4070)":
+        "Large: best designs, for graphics cards with 10 GB of memory or more (e.g. RTX 4070)",
+    "Klein: für schwächere Grafikkarten oder ohne Grafikkarte, dann langsamer":
+        "Small: for weaker graphics cards, or without one (slower)",
+    "bereits geladen": "already downloaded", "Download {size}": "Download {size}",
+    "Laden und einrichten": "Download and set up", "KI vom PC löschen": "Delete the AI from this PC", "Zurück": "Back",
+    "Verbinde …": "Connecting …", "Lade {name}: {done} von {total}": "Downloading {name}: {done} of {total}",
+    "Geladen werden llama.cpp (MIT-Lizenz) von GitHub und Gemma 4 von Google (Apache-2.0-Lizenz) von Hugging Face.\n"
+    "Speicherort: {path}":
+        "Downloads llama.cpp (MIT licence) from GitHub and Google's Gemma 4 (Apache 2.0 licence) from Hugging Face.\n"
+        "Location: {path}",
+    "Abgebrochen. Beim nächsten Mal geht der Download an dieser Stelle weiter.":
+        "Cancelled. Next time the download continues from here.",
+    "Alle KI-Dateien von diesem PC löschen? Deine Ribbons bleiben erhalten.":
+        "Delete all AI files from this PC? Your ribbons are kept.",
+    "Was für ein Ribbon soll es werden?": "What kind of ribbon would you like?", "KI-Modell …": "AI model …",
+    "Beispiele:": "Examples:",
+    "Sanitäter-Ribbon, rot-weiß, zwei Sterne": "Medic ribbon, red and white, two stars",
+    "Auszeichnung für den besten Hubschrauberpiloten": "Award for the best helicopter pilot",
+    "1000 Stunden Einsatz, prunkvoll": "1000 hours of service, ornate",
+    "Stil": "Style", "Vorschläge": "Suggestions", "Gemischt": "Mixed", "Nah an den Vorlagen": "Close to the templates",
+    "Frei und kreativ": "Free and creative",
+    "Aktuellen Eintrag ändern statt neu entwerfen": "Change the current entry instead of starting fresh",
+    "✨  Entwerfen": "✨  Design",
+    "„Gemischt“: Der erste Vorschlag bleibt nah an den Vorlagen, der dritte ist eine eigene Idee.":
+        "“Mixed”: the first suggestion stays close to the templates, the third is an idea of its own.",
+    "Bitte zuerst beschreiben, was du dir vorstellst.": "Please describe what you have in mind first.",
+    "Fertige Bilder kann die KI nicht ändern. Bitte ein Bild-Ribbon oder Ordensband auswählen.":
+        "The AI cannot change finished images. Please select a picture ribbon or service ribbon.",
+    "Die KI wird gestartet. Das dauert beim ersten Mal etwas länger …":
+        "Starting the AI. This takes a little longer the first time …",
+    "Vorschlag {i} von {n} entsteht …": "Creating suggestion {i} of {n} …",
+    "Nicht möglich: {text}": "Not possible: {text}", "＋ Übernehmen": "＋ Use this",
+    "„{name}“ ist jetzt in deiner Liste und normal bearbeitbar.": "“{name}” is now in your list and can be edited as usual.",
+    "Fertig. Klick auf „Übernehmen“ legt den Entwurf als neuen Eintrag an.":
+        "Done. Click “Use this” to add the design as a new entry.",
+    "Abgebrochen.": "Cancelled.", "Fehler: {err}": "Error: {err}",
+    "Die geladene Datei ist beschädigt (Prüfsumme falsch). Bitte noch einmal versuchen.":
+        "The downloaded file is damaged (wrong checksum). Please try again.",
+    "Die Verbindung wurde unterbrochen. Beim nächsten Versuch geht es an dieser Stelle weiter.":
+        "The connection was interrupted. The next attempt continues from here.",
+    "llama-server wurde nicht gefunden. Bitte llama.cpp installieren.": "llama-server was not found. Please install llama.cpp.",
+    "Im Archiv von llama.cpp fehlt llama-server.exe.": "llama-server.exe is missing from the llama.cpp archive.",
+    "Nicht genug freier Speicherplatz für das KI-Modell.": "Not enough free disk space for the AI model.",
+    "Die KI konnte nicht starten. Einzelheiten stehen in der Datei server.log im KI-Ordner.":
+        "The AI could not start. See server.log in the AI folder for details.",
+    "Die KI antwortet nicht.": "The AI does not respond.",
+    "Die Verbindung zur KI ist abgebrochen.": "The connection to the AI was lost.",
+    "Die Antwort der KI war unvollständig. Bitte noch einmal versuchen.": "The AI's answer was incomplete. Please try again.",
 }

@@ -87,6 +87,17 @@ Menü „Vorlagen“:
 - *Fertige Entwürfe (Bilder)*: 48 fertige Ribbons der EUDEF in Stoff-Optik
 - *Ordensbänder*: vier Beispiel-Bandschnallen
 
+## KI-Entwurf (läuft auf dem eigenen PC)
+Knopf „✨ KI-Entwurf“: Ribbon beschreiben (z. B. „Sanitäter-Ribbon, rot-weiß, zwei Sterne“), bis zu drei Vorschläge ansehen
+und einen als normal bearbeitbaren Eintrag übernehmen. Auch vorhandene Ribbons lassen sich so ändern.
+
+**[➜ Anleitung: KI einrichten und verwenden](docs/KI-ANLEITUNG.md)**
+
+![KI-Entwurf](docs/ki_entwurf.png)
+
+Das Sprachmodell (4,2 oder 6,7 GB) wird nur auf Wunsch einmalig geladen. Danach läuft die KI kostenlos und ohne Internet,
+Beschreibungen und Ribbons bleiben auf dem PC.
+
 ## Leiste und Export
 - Reihenfolge in der Liste = Rang; unvollständige Reihe oben mittig; Bänder pro Reihe einstellbar
 - Alle Arten lassen sich in einer Leiste mischen
