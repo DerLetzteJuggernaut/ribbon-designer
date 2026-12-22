@@ -89,6 +89,20 @@ double-click = colour. Plus quick colours, “＋ Left/Right”, “Equal width�
 - *Finished designs (images)*: 48 finished EUDEF ribbons with fabric look
 - *Service ribbons*: four example ribbon bars
 
+## AI design (runs on your own PC)
+“✨ AI design” button: describe what you have in mind (e.g. “Medic ribbon, red and white, two stars”) and look at up to
+three suggestions. “Use this” adds a suggestion as a normal, fully editable entry.
+- **Style**: “Close to the templates”, “Free and creative” or “Mixed” (from a template-based design to an original idea)
+- **Change what you have**: tick “Change the current entry” and write e.g. “silver wreath, black edge”. The original is kept
+- **Setup**: the first time, a language model is downloaded once if you agree: Gemma 4 12B (6.7 GB, for graphics cards
+  with 10 GB of memory or more) or Gemma 4 E4B (4.2 GB, for weaker PCs, slow without a graphics card)
+- **Private and free**: only the download needs the internet. Descriptions and ribbons never leave your PC
+- After 5 minutes without use the AI frees the graphics memory. To delete it: “AI model …” → “Delete the AI from this PC”
+- The AI combines what the Ribbon Designer offers (stripes, wreath, stars, existing symbols, text). It does not draw new
+  symbols
+- Uses [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT licence) and
+  [Gemma 4](https://huggingface.co/unsloth/gemma-4-12B-it-qat-GGUF) by Google (Apache 2.0 licence)
+
 ## Rack and export
 - Order in the list = rank; an incomplete row sits centred on top; ribbons per row adjustable
 - All kinds can be mixed in one rack
