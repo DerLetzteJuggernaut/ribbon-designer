@@ -116,7 +116,7 @@ text (e.g. 100, 200, 300) or accent lines change with each level, also in combin
 ![Series generator](docs/serie.png)
 
 ## Fonts
-The “Text” tab offers eight bundled fonts; “All fonts …” also lists every font installed on your PC. If a font is missing on
+The “Text” tab offers eight bundled fonts (certificate signatures: eleven handwriting fonts); “All fonts …” also lists every font installed on your PC. If a font is missing on
 another PC, the standard font is used there. The bundled fonts have their own free licences, see
 [schriften/LIZENZEN.txt](schriften/LIZENZEN.txt).
 

@@ -9,6 +9,7 @@ from tkinter import filedialog, messagebox, ttk
 from PIL import Image, ImageTk
 
 import badge_render as B
+import fonts
 import i18n
 import papier
 import urkunde
@@ -17,7 +18,7 @@ from i18n import T
 
 DPI = {"png": 150, "pdf": 300}
 KEEP = ("format", "paper", "texture", "gold_texture", "color", "logo", "clan", "title", "text", "signature", "role", "signed", "seal",
-        "font_title", "font_name", "font_text")   # wird für die nächste Urkunde gemerkt
+        "font_title", "font_name", "font_text", "font_signature")   # wird für die nächste Urkunde gemerkt
 TRANSLATED = {"title": "Verleihungsurkunde", "role": "Clanführung",
               "text": "Für herausragende Leistungen und treuen Dienst\nwird das Ribbon „{ribbon}“ verliehen."}
 
@@ -84,6 +85,8 @@ class UrkundeDialog(tk.Toplevel):
         f.add(a, 5, "signature", "Unterschrift von", "text", width=36)
         f.add(a, 6, "role", "Funktion", "text", width=36)
         f.add(a, 7, "signed", "Unterschrift einsetzen", "bool")
+        f.add(a, 9, "font_signature", "Schrift Unterschrift", "font", values=fonts.HANDWRITING,
+              sample=lambda: self.data["signature"])
         ttk.Label(a, text=T("Ausgeschaltet bleibt die Linie frei, um von Hand zu unterschreiben."),
                   style="Hint.TLabel").grid(row=8, column=1, sticky="w")
         g = tab("Gestaltung")

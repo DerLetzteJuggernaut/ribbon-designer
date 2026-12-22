@@ -72,7 +72,7 @@ class Form:
         elif kind == "font":
             var = tk.StringVar()
             w = ttk.Frame(parent)
-            names = [T(fonts.STANDARD), *fonts.BUNDLED]
+            names = o.get("values") or [T(fonts.STANDARD), *fonts.GENERAL]
             ttk.Combobox(w, textvariable=var, values=names, state="readonly", width=20).pack(side="left")
             ttk.Button(w, text=T("Alle Schriften …"), command=lambda v=var, s=o.get("sample"): FontDialog(
                 parent, v, s() if s else "")).pack(side="left", padx=6)
