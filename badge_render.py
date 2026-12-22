@@ -9,7 +9,9 @@ from __future__ import annotations
 import math
 import os
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageOps
+
+import fonts
 
 from symbols import ARRANGEMENTS, WEAPON_SYMBOLS, draw_weapon, paste_clipped
 
@@ -100,6 +102,7 @@ def default_badge(name="Neues Bild-Ribbon"):
         "extra_symbols": [],      # weitere Symbole, siehe default_extra()
         # Text
         "text": "",
+        "text_font": fonts.STANDARD,   # Name der Schrift, siehe fonts.py
         "text_color": "#d4af37",
         "text_size": 1.0,
         "text_pos": "Mitte",
@@ -186,19 +189,6 @@ def _star_pts(cx, cy, r, rot=-90):
         a = math.radians(rot + i * 36)
         pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
     return pts
-
-
-def _font(size):
-    for name in ("arialbd.ttf", "Arial Bold.ttf", "DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf",
-                 "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
-        try:
-            return ImageFont.truetype(name, int(size))
-        except OSError:
-            continue
-    try:
-        return ImageFont.load_default(size=int(size))
-    except TypeError:
-        return ImageFont.load_default()
 
 
 # ------------------------------------------------------------ Elemente
@@ -534,17 +524,23 @@ def _plate_mask(size, bw, h):
     return m
 
 
-def _draw_text(img, text, pos, color, size, k, W, H, inner, plate="Keine", off=(0, 0)):
+def _draw_text(img, text, pos, color, size, k, W, H, inner, plate="Keine", off=(0, 0),
+               font_name=fonts.STANDARD):
     if not text:
         return
     col = _hex(color)
     fsize = 30 * k * size
-    font = _font(fsize)
+    font = fonts.load(font_name, fsize, text)
     d = ImageDraw.Draw(img)
 
     def put(t, cx, cy):
         cx, cy = cx + off[0] * k, cy + off[1] * k
         bb = d.textbbox((cx, cy), t, font=font, anchor="mm")
+        if font_name != fonts.STANDARD:   # jede Schrift sitzt anders in der Zeile: nach dem Sichtbaren ausrichten
+            dx, dy = cx - (bb[0] + bb[2]) / 2, cy - (bb[1] + bb[3]) / 2
+            bb = (bb[0] + dx, bb[1] + dy, bb[2] + dx, bb[3] + dy)
+        else:
+            dx = dy = 0
         tcol, engraved = col, False
         if plate != "Keine":
             ph = (bb[3] - bb[1]) * 1.9
@@ -554,6 +550,7 @@ def _draw_text(img, text, pos, color, size, k, W, H, inner, plate="Keine", off=(
             if c2 is not None:
                 tcol = c2
         dd = ImageDraw.Draw(img)
+        cx, cy = cx + dx, cy + dy
         if engraved:
             # Gravur: dunkle Schrift mit heller Kante unten
             dd.text((cx, cy + k * 0.9), t, font=font, fill=(255, 255, 255, 150), anchor="mm")
@@ -989,7 +986,7 @@ def _elements(img, item, k, x0, x1, base_dir, hits, only):
         note("text", _on_layer(on("text"), lambda L: _draw_text(
             L, item.get("text", ""), item.get("text_pos", "Mitte"), item.get("text_color", "#d4af37"),
             float(item.get("text_size", 1.0)), k, W, H, (x0, x1), item.get("text_plate", "Keine"),
-            (float(item.get("text_x", 0)), float(item.get("text_y", 0)))), item.get("text_rot", 0))[1])
+            (float(item.get("text_x", 0)), float(item.get("text_y", 0))), item.get("text_font") or fonts.STANDARD), item.get("text_rot", 0))[1])
 
     if hits is not None:
         hits.clear()

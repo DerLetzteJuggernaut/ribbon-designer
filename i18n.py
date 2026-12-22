@@ -259,4 +259,38 @@ EN = {
     "Die KI antwortet nicht.": "The AI does not respond.",
     "Die Verbindung zur KI ist abgebrochen.": "The connection to the AI was lost.",
     "Die Antwort der KI war unvollständig. Bitte noch einmal versuchen.": "The AI's answer was incomplete. Please try again.",
+    # Schriften
+    "Schrift": "Font", "Alle Schriften …": "All fonts …", "fehlt auf diesem PC": "missing on this PC",
+    "Schrift wählen": "Choose font", "Suchen": "Search", "Auswählen": "Select",
+    "Verdienst 1000 Stunden": "Merit 1000 hours",
+    # Serie
+    "✒  Extras": "✒  Extras", "Serie aus aktuellem Eintrag …": "Series from current entry …", "Serie erzeugen": "Create series", "Serie aus „{name}“": "Series from “{name}”",
+    "Stufe {stufe}": "level {level}", "{wert}": "{value}", "Stufe 1–5": "Level 1–5",
+    "Bronze, Silber, Gold": "Bronze, silver, gold", "Stunden": "Hours", "Werte je Stufe": "Values per level",
+    "Freiwillig, mit Komma getrennt, z. B. 100, 200, 300": "Optional, separated by commas, e.g. 100, 200, 300",
+    "{stufe} = 1, 2, 3 · {römisch} = I, II, III · {wert} = Wert der Stufe":
+        "{level} = 1, 2, 3 · {roman} = I, II, III · {value} = value of the level",
+    "Was ändert sich je Stufe?": "What changes per level?", "ab": "from", "je Stufe +": "per level +",
+    "Bronze → Silber → Gold": "Bronze → silver → gold", "Zierlinien": "Accent lines",
+    "ersetzen die Streifen des Grundes": "replace the stripes of the base",
+    "Größe und Lage der Elemente automatisch anpassen": "Adjust size and position of the elements automatically",
+    "Ausgangs-Eintrag durch die Serie ersetzen": "Replace the original entry with the series",
+    "＋ {n} Ribbons in die Liste": "＋ Add {n} ribbons to the list",
+    "Aus einem fertigen Bild lässt sich keine Serie machen. Bitte ein Bild-Ribbon oder Ordensband auswählen.":
+        "A finished image cannot be turned into a series. Please select a picture ribbon or service ribbon.",
+    # Urkunde
+    "Verleihungsurkunde …": "Award certificate …", "Verleihungsurkunde (PNG / PDF) …": "Award certificate (PNG / PDF) …",
+    "Verleihungsurkunde": "Award Certificate", "Urkunde": "Certificate", "Verleihung": "Award", "Gestaltung": "Design",
+    "Dienstgrad": "Rank", "Datum": "Date", "Unterschrift von": "Signed by", "Funktion": "Role",
+    "Clanführung": "Clan leadership", "Unterschrift einsetzen": "Insert signature",
+    "Ausgeschaltet bleibt die Linie frei, um von Hand zu unterschreiben.": "Off leaves the line empty for signing by hand.",
+    "Für herausragende Leistungen und treuen Dienst\nwird das Ribbon „{ribbon}“ verliehen.":
+        "The ribbon “{ribbon}” is awarded\nfor outstanding achievement and loyal service.",
+    "{ribbon}, {name} und {dienstgrad} werden automatisch ersetzt.": "{ribbon}, {name} and {rank} are filled in automatically.",
+    "Clanname": "Clan name", "Clan-Logo": "Clan logo", "Überschrift": "Heading", "Papier": "Paper",
+    "Rahmenfarbe": "Frame colour", "Goldenes Siegel": "Golden seal", "Schrift Überschrift": "Heading font",
+    "Schrift Name": "Name font", "Schrift Text": "Text font", "A4 hoch": "A4 portrait", "A4 quer": "A4 landscape",
+    "Elfenbein": "Ivory", "⤓  Als PNG speichern …": "⤓  Save as PNG …", "⤓  Als PDF speichern …": "⤓  Save as PDF …",
+    "PDF-Dokument": "PDF document", "Urkunde wird gespeichert …": "Saving certificate …",
+    "Das Logo wurde nicht gefunden oder ist kein Bild.": "The logo was not found or is not an image.",
 }
