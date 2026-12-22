@@ -5,6 +5,14 @@ Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröf
 *Every push to `main` automatically builds a new `RibbonDesigner.exe` and publishes it under
 [Releases](../../releases) as “Version N”.*
 
+## Version 7 – 22.12.2026
+- **Neue Papiere für Verleihungsurkunden**: Pergament, Büttenpapier, Leinen, Marmor, Kraftpapier, dezentes Tarnmuster,
+  schwarzer Marmor mit Goldadern, dunkelbraunes Leder und dunkelblauer Samt. Der Regler „Papierstruktur“ macht die Textur
+  schwächer oder stärker, die Schriftfarbe passt sich dem Papier an
+- *New papers for award certificates: parchment, handmade paper, linen, marble, kraft paper, subtle camouflage, black marble
+  with gold veins, dark brown leather and dark blue velvet. The “Paper texture” slider sets the strength; text colours adapt
+  to the paper.*
+
 ## Version 6 – 22.12.2026
 - **Verleihungsurkunden** („Extras“ → „Verleihungsurkunde …“): fertige Urkunde in A4 mit Ribbon, Dienstgrad, Name, Text,
   Datum, Unterschrift, goldenem Siegel und Eichenlaub-Rahmen. Hoch- oder Querformat, drei Papiere, eigenes Clan-Logo,

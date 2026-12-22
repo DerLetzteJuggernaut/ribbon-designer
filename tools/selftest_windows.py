@@ -13,6 +13,7 @@ import clipboard as CB  # noqa: E402
 import fonts  # noqa: E402
 import i18n  # noqa: E402
 import ki  # noqa: E402
+import papier  # noqa: E402
 import serie  # noqa: E402
 import urkunde  # noqa: E402
 
@@ -78,6 +79,8 @@ def font_choice():
 
 def certificate():
     it = serie.make(B.presets()["Kampfsanitäter"], {"steps": 5, "stars": True, "layout": True})[-1]
+    for paper in papier.PAPERS:
+        urkunde.render({"paper": paper}, B.render_badge(it, 1), "", 2)
     img = urkunde.render({"clan": "EUDEF", "title": "Verleihungsurkunde", "name": "Test"}, B.render_badge(it, 3), "", 150 / 25.4)
     path = os.path.join(tempfile.mkdtemp(), "t.pdf")
     urkunde.save_pdf(img, path, "Test", "Ribbon Designer", 150)
