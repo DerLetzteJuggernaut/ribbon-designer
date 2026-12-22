@@ -10,19 +10,15 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 import badge_render as B
 import fonts
+import papier
 
 FORMATS = {"A4 hoch": (210, 297), "A4 quer": (297, 210)}
-PAPERS = {   # Papier, Schrift, feine Schrift
-    "Elfenbein": ((250, 243, 224), (44, 36, 26), (112, 92, 58)),
-    "Weiß": ((255, 255, 255), (30, 30, 34), (104, 92, 66)),
-    "Dunkel": ((20, 25, 38), (238, 230, 208), (206, 176, 104)),
-}
 GOLD = (190, 146, 44)
 
 
 def defaults():
     """Neue Urkunde. Texte in der Sprache der Oberfläche setzt das Fenster ein."""
-    return {"format": "A4 hoch", "paper": "Elfenbein", "color": "#14284b", "logo": "", "clan": "", "title": "",
+    return {"format": "A4 hoch", "paper": "Elfenbein", "texture": 1.0, "gold_texture": 0.0, "color": "#14284b", "logo": "", "clan": "", "title": "",
             "rank": "", "name": "", "text": "", "date": "", "date_label": "", "signature": "", "role": "", "signed": True, "seal": True,
             "font_title": "Cinzel", "font_name": "Cinzel", "font_text": "EB Garamond"}
 
@@ -34,21 +30,7 @@ def fill(text, data, ribbon_name):
     return text
 
 
-# ------------------------------------------------------------ Papier, Rahmen, Siegel
-def _paper(W, H, paper):
-    base = PAPERS[paper][0]
-    img = Image.new("RGB", (W, H), base)
-    if paper == "Weiß":
-        return img
-    # weiche Wolken und dunklerer Rand – klein gerechnet und vergrößert
-    noise = Image.effect_noise((60, 85), 60).filter(ImageFilter.GaussianBlur(3)).resize((W, H), Image.BICUBIC)
-    edge = Image.radial_gradient("L").resize((W, H))
-    dark = tuple(int(c * 0.72) for c in base)
-    img.paste(dark, (0, 0), ImageChops.add(noise.point(lambda v: max(0, v - 128)),
-                                           edge.point(lambda v: int(max(0, v - 120) * 0.55))))
-    return img
-
-
+# ------------------------------------------------------------ Rahmen und Siegel
 def _corner(s):
     """Eichenlaub mit Eicheln für die linke obere Ecke (durchsichtiger Grund)."""
     q = 2 * s
@@ -192,15 +174,25 @@ def render(data, ribbon, ribbon_name="", s=4.0, logo=None):
     w, h = FORMATS.get(data["format"], FORMATS["A4 hoch"])
     wide = w > h
     W, H = round(w * s), round(h * s)
-    paper = data["paper"] if data["paper"] in PAPERS else "Elfenbein"
-    _, ink, soft = PAPERS[paper]
+    paper = data["paper"] if data["paper"] in papier.PAPERS else "Elfenbein"
+    _, ink, soft, dark = papier.PAPERS[paper]
     color = B._hex(data["color"])
-    head = (222, 182, 84) if paper == "Dunkel" else color
-    if paper != "Dunkel" and sum(color) > 480:   # helle Rahmenfarbe wäre als Schrift nicht lesbar
+    head = (222, 182, 84) if dark else color
+    if not dark and sum(color) > 480:   # helle Rahmenfarbe wäre als Schrift nicht lesbar
         head = ink
-    img = _paper(W, H, paper)
-    _frame(img, w, h, s, color)
+    img = papier.sheet(paper, w, h, (W, H), float(data["texture"]))
     d = ImageDraw.Draw(img)
+
+    def gilded(fn, *args):
+        """Goldenes zeichnen – auf Wunsch nimmt es die Struktur des Papiers an, als wäre es darauf geprägt."""
+        strength = float(data["gold_texture"])
+        before = img.copy() if strength > 0 else None
+        fn(*args)
+        if before is not None:
+            mask = ImageChops.difference(img, before).convert("L").point(lambda v: 255 if v > 6 else 0)
+            papier.imprint(img, mask, paper, w, h, strength)
+
+    gilded(_frame, img, w, h, s, color)
     cx = W / 2
     inner = (w - 74 if wide else w - 56) * s
 
@@ -213,7 +205,10 @@ def render(data, ribbon, ribbon_name="", s=4.0, logo=None):
     def line(text, font_name, size, fill, weight, width=inner):
         font = _fit_font(font_name, size * s, text, width)
         x0, y0, x1, y1 = font.getbbox(text)
-        add((y1 - y0) / s, weight, lambda y: d.text((cx - (x0 + x1) / 2, y - y0), text, font=font, fill=fill))
+
+        def put(y):
+            d.text((cx - (x0 + x1) / 2, y - y0), text, font=font, fill=fill)
+        add((y1 - y0) / s, weight, lambda y: gilded(put, y) if dark and fill == head else put(y))
 
     if logo is not None:
         lh = 19 if wide else 25
@@ -243,7 +238,7 @@ def render(data, ribbon, ribbon_name="", s=4.0, logo=None):
         B._draw_star(star, 8 * s, 8 * s, 5 * s, "Gold", 0.3 * s)
         star = star.resize((int(8 * s), int(8 * s)), Image.LANCZOS)
         img.paste(star, (round(cx - 4 * s), round(y - 4 * s)), star)
-    add(3, 0.7, rule)
+    add(3, 0.7, lambda y: gilded(rule, y))
 
     rw, rh = (104, 40) if wide else (124, 52)
     f = min(rw * s / ribbon.width, rh * s / ribbon.height)
@@ -314,7 +309,7 @@ def render(data, ribbon, ribbon_name="", s=4.0, logo=None):
         if wide:
             f = 0.72
             seal = seal.resize((round(seal.width * f), round(seal.height * f)), Image.LANCZOS)
-        img.paste(seal, (round(cx - seal.width / 2), round(base_y - (20 if wide else 30) * s)), seal)
+        gilded(img.paste, seal, (round(cx - seal.width / 2), round(base_y - (20 if wide else 30) * s)), seal)
     return img
 
 

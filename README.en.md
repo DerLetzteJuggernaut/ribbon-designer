@@ -102,10 +102,12 @@ internet; descriptions and ribbons stay on your PC.
 
 ## Award certificates
 Menu “✒ Extras” → “Award certificate …”: choose a ribbon, enter rank, name, text and date, done. Add your clan logo and pick
-portrait or landscape, one of three papers (ivory, white, dark), frame colour, seal and fonts. Save as PNG (Discord, website)
+portrait or landscape, one of twelve papers (e.g. parchment, marble, leather; the texture can be applied to the gold too), frame colour, seal and fonts. Save as PNG (Discord, website)
 or as an A4 PDF at 300 dpi for printing. The program remembers clan, logo, text and design.
 
 ![Award certificate](docs/urkunde.png)
+
+![Papers](docs/papiere.jpg)
 
 ## Series generator
 Menu “✒ Extras” → “Series from current entry …”: turns one ribbon into up to 12 levels. Stars, metal (bronze → silver → gold),

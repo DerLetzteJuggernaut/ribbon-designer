@@ -100,10 +100,12 @@ Beschreibungen und Ribbons bleiben auf dem PC.
 
 ## Verleihungsurkunden
 Menü „✒ Extras“ → „Verleihungsurkunde …“: Ribbon wählen, Dienstgrad, Name, Text und Datum eintragen, fertig. Dazu Clan-Logo,
-Hoch- oder Querformat, drei Papiere (Elfenbein, Weiß, Dunkel), Rahmenfarbe, Siegel und Schriften. Gespeichert wird als
+Hoch- oder Querformat, zwölf Papiere (z. B. Pergament, Marmor, Leder; die Struktur lässt sich auch aufs Gold legen), Rahmenfarbe, Siegel und Schriften. Gespeichert wird als
 PNG (Discord, Website) oder als PDF in A4 mit 300 dpi zum Drucken. Clan, Logo, Text und Gestaltung merkt sich das Programm.
 
 ![Verleihungsurkunde](docs/urkunde.png)
+
+![Papiere](docs/papiere.jpg)
 
 ## Serien-Generator
 Menü „✒ Extras“ → „Serie aus aktuellem Eintrag …“: macht aus einem Ribbon bis zu 12 Stufen. Je Stufe ändern sich
