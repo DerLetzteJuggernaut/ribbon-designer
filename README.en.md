@@ -102,7 +102,7 @@ internet; descriptions and ribbons stay on your PC.
 
 ## Award certificates
 Menu “✒ Extras” → “Award certificate …”: choose a ribbon, enter rank, name, text and date, done. Add your clan logo and pick
-portrait or landscape, one of twelve papers (e.g. parchment, marble, leather), frame colour, seal and fonts. Save as PNG (Discord, website)
+portrait or landscape, one of twelve papers (e.g. parchment, marble, leather; the texture can be applied to the gold too), frame colour, seal and fonts. Save as PNG (Discord, website)
 or as an A4 PDF at 300 dpi for printing. The program remembers clan, logo, text and design.
 
 ![Award certificate](docs/urkunde.png)

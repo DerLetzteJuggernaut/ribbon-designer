@@ -100,7 +100,7 @@ Beschreibungen und Ribbons bleiben auf dem PC.
 
 ## Verleihungsurkunden
 Menü „✒ Extras“ → „Verleihungsurkunde …“: Ribbon wählen, Dienstgrad, Name, Text und Datum eintragen, fertig. Dazu Clan-Logo,
-Hoch- oder Querformat, zwölf Papiere (z. B. Pergament, Marmor, Leder), Rahmenfarbe, Siegel und Schriften. Gespeichert wird als
+Hoch- oder Querformat, zwölf Papiere (z. B. Pergament, Marmor, Leder; die Struktur lässt sich auch aufs Gold legen), Rahmenfarbe, Siegel und Schriften. Gespeichert wird als
 PNG (Discord, Website) oder als PDF in A4 mit 300 dpi zum Drucken. Clan, Logo, Text und Gestaltung merkt sich das Programm.
 
 ![Verleihungsurkunde](docs/urkunde.png)

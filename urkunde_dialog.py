@@ -16,7 +16,7 @@ from form import Form
 from i18n import T
 
 DPI = {"png": 150, "pdf": 300}
-KEEP = ("format", "paper", "texture", "color", "logo", "clan", "title", "text", "signature", "role", "signed", "seal",
+KEEP = ("format", "paper", "texture", "gold_texture", "color", "logo", "clan", "title", "text", "signature", "role", "signed", "seal",
         "font_title", "font_name", "font_text")   # wird für die nächste Urkunde gemerkt
 TRANSLATED = {"title": "Verleihungsurkunde", "role": "Clanführung",
               "text": "Für herausragende Leistungen und treuen Dienst\nwird das Ribbon „{ribbon}“ verliehen."}
@@ -93,11 +93,12 @@ class UrkundeDialog(tk.Toplevel):
         f.add(g, 3, "format", "Format", "combo", values=list(urkunde.FORMATS))
         f.add(g, 4, "paper", "Papier", "combo", values=list(papier.PAPERS))
         f.add(g, 5, "texture", "Papierstruktur", "float")
-        f.add(g, 6, "color", "Rahmenfarbe", "color")
-        f.add(g, 7, "seal", "Goldenes Siegel", "bool")
+        f.add(g, 6, "gold_texture", "Struktur auf dem Gold", "float")
+        f.add(g, 7, "color", "Rahmenfarbe", "color")
+        f.add(g, 8, "seal", "Goldenes Siegel", "bool")
         for i, (key, label) in enumerate((("font_title", "Schrift Überschrift"), ("font_name", "Schrift Name"),
                                           ("font_text", "Schrift Text"))):
-            f.add(g, 8 + i, key, label, "font", sample=lambda k=key[5:]: self.data.get(k, "").split("\n")[0])
+            f.add(g, 9 + i, key, label, "font", sample=lambda k=key[5:]: self.data.get(k, "").split("\n")[0])
         f.load(self.data)
 
         self.canvas = tk.Canvas(body, highlightthickness=0, background="#1f2126" if dark else "#d9dbe0")

@@ -8,7 +8,7 @@ import math
 import random
 from functools import lru_cache
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
 PAPERS = {   # Name: (Papier, Schrift, feine Schrift, dunkel?)
     "Elfenbein": ((250, 243, 224), (44, 36, 26), (112, 92, 58), False),
@@ -226,3 +226,25 @@ def sheet(name, w, h, size, strength=1.0):
     if strength < 1:
         img = Image.blend(Image.new("RGB", img.size, PAPERS[name][0]), img, max(0.0, strength))
     return img.resize(size, Image.LANCZOS)
+
+
+@lru_cache(maxsize=4)
+def _relief(name, w, h):
+    """Nur die Struktur eines Papiers, ohne seine Farbe: 128 = unverändert, auf allen Papieren ähnlich kräftig."""
+    gray = _sheet(name, w, h).convert("L")
+    # große Helligkeitsunterschiede (dunkler Rand) herausrechnen, dafür reicht ein kleines Bild
+    soft = gray.resize((w, h), Image.BOX).filter(ImageFilter.GaussianBlur(6)).resize(gray.size, Image.BICUBIC)
+    out = ImageChops.subtract(gray, soft, 1, 128)
+    gain = min(9.0, 30 / max(ImageStat.Stat(out).stddev[0], 0.01))
+    return out.point(lambda v: int(max(0, min(255, 128 + (v - 128) * gain))))
+
+
+def imprint(img, mask, name, w, h, strength=1.0):
+    """Struktur des Papiers auf bereits Gezeichnetes übertragen (dort, wo mask hell ist)."""
+    if name == "Weiß" or strength <= 0:
+        return
+    relief = _relief(name, w, h).resize(img.size, Image.BILINEAR)
+    for color, side, gain, top in (((255, 246, 214), 1, 1.0, 105), ((28, 16, 4), -1, 1.9, 190)):
+        shade = relief.point(lambda v, side=side, gain=gain, top=top: int(
+            min(top, max(0, (v - 128) * side) * gain) * strength))
+        img.paste(color, (0, 0), ImageChops.multiply(shade, mask))

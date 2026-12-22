@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 import badge_render as B
 import fonts
@@ -18,7 +18,7 @@ GOLD = (190, 146, 44)
 
 def defaults():
     """Neue Urkunde. Texte in der Sprache der Oberfläche setzt das Fenster ein."""
-    return {"format": "A4 hoch", "paper": "Elfenbein", "texture": 1.0, "color": "#14284b", "logo": "", "clan": "", "title": "",
+    return {"format": "A4 hoch", "paper": "Elfenbein", "texture": 1.0, "gold_texture": 0.0, "color": "#14284b", "logo": "", "clan": "", "title": "",
             "rank": "", "name": "", "text": "", "date": "", "date_label": "", "signature": "", "role": "", "signed": True, "seal": True,
             "font_title": "Cinzel", "font_name": "Cinzel", "font_text": "EB Garamond"}
 
@@ -181,8 +181,18 @@ def render(data, ribbon, ribbon_name="", s=4.0, logo=None):
     if not dark and sum(color) > 480:   # helle Rahmenfarbe wäre als Schrift nicht lesbar
         head = ink
     img = papier.sheet(paper, w, h, (W, H), float(data["texture"]))
-    _frame(img, w, h, s, color)
     d = ImageDraw.Draw(img)
+
+    def gilded(fn, *args):
+        """Goldenes zeichnen – auf Wunsch nimmt es die Struktur des Papiers an, als wäre es darauf geprägt."""
+        strength = float(data["gold_texture"])
+        before = img.copy() if strength > 0 else None
+        fn(*args)
+        if before is not None:
+            mask = ImageChops.difference(img, before).convert("L").point(lambda v: 255 if v > 6 else 0)
+            papier.imprint(img, mask, paper, w, h, strength)
+
+    gilded(_frame, img, w, h, s, color)
     cx = W / 2
     inner = (w - 74 if wide else w - 56) * s
 
@@ -195,7 +205,10 @@ def render(data, ribbon, ribbon_name="", s=4.0, logo=None):
     def line(text, font_name, size, fill, weight, width=inner):
         font = _fit_font(font_name, size * s, text, width)
         x0, y0, x1, y1 = font.getbbox(text)
-        add((y1 - y0) / s, weight, lambda y: d.text((cx - (x0 + x1) / 2, y - y0), text, font=font, fill=fill))
+
+        def put(y):
+            d.text((cx - (x0 + x1) / 2, y - y0), text, font=font, fill=fill)
+        add((y1 - y0) / s, weight, lambda y: gilded(put, y) if dark and fill == head else put(y))
 
     if logo is not None:
         lh = 19 if wide else 25
@@ -225,7 +238,7 @@ def render(data, ribbon, ribbon_name="", s=4.0, logo=None):
         B._draw_star(star, 8 * s, 8 * s, 5 * s, "Gold", 0.3 * s)
         star = star.resize((int(8 * s), int(8 * s)), Image.LANCZOS)
         img.paste(star, (round(cx - 4 * s), round(y - 4 * s)), star)
-    add(3, 0.7, rule)
+    add(3, 0.7, lambda y: gilded(rule, y))
 
     rw, rh = (104, 40) if wide else (124, 52)
     f = min(rw * s / ribbon.width, rh * s / ribbon.height)
@@ -296,7 +309,7 @@ def render(data, ribbon, ribbon_name="", s=4.0, logo=None):
         if wide:
             f = 0.72
             seal = seal.resize((round(seal.width * f), round(seal.height * f)), Image.LANCZOS)
-        img.paste(seal, (round(cx - seal.width / 2), round(base_y - (20 if wide else 30) * s)), seal)
+        gilded(img.paste, seal, (round(cx - seal.width / 2), round(base_y - (20 if wide else 30) * s)), seal)
     return img
 
 
