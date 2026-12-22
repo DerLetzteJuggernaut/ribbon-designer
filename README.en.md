@@ -100,6 +100,24 @@ and add one as a normal editable entry. You can change existing ribbons the same
 The language model (4.2 or 6.7 GB) is downloaded once, only if you want it. After that the AI is free and works without
 internet; descriptions and ribbons stay on your PC.
 
+## Award certificates
+Menu “✒ Extras” → “Award certificate …”: choose a ribbon, enter rank, name, text and date, done. Add your clan logo and pick
+portrait or landscape, one of three papers (ivory, white, dark), frame colour, seal and fonts. Save as PNG (Discord, website)
+or as an A4 PDF at 300 dpi for printing. The program remembers clan, logo, text and design.
+
+![Award certificate](docs/urkunde.png)
+
+## Series generator
+Menu “✒ Extras” → “Series from current entry …”: turns one ribbon into up to 12 levels. Stars, metal (bronze → silver → gold),
+text (e.g. 100, 200, 300) or accent lines change with each level, also in combination.
+
+![Series generator](docs/serie.png)
+
+## Fonts
+The “Text” tab offers eight bundled fonts; “All fonts …” also lists every font installed on your PC. If a font is missing on
+another PC, the standard font is used there. The bundled fonts have their own free licences, see
+[schriften/LIZENZEN.txt](schriften/LIZENZEN.txt).
+
 ## Rack and export
 - Order in the list = rank; an incomplete row sits centred on top; ribbons per row adjustable
 - All kinds can be mixed in one rack

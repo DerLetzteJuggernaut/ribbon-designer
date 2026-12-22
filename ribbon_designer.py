@@ -28,6 +28,9 @@ import clipboard as CB
 import i18n
 import ki
 import ki_dialog
+import serie_dialog
+import urkunde_dialog
+from form import Form
 from i18n import T
 
 try:
@@ -460,120 +463,6 @@ class StripeList(ttk.Frame):
         self.changed()
 
 
-class Form:
-    """Bindet Eingabefelder an Schlüssel eines Dicts."""
-
-    def __init__(self, on_change):
-        self.on_change = on_change
-        self.fields = {}
-        self.maps = {}
-        self.item = None
-        self.loading = False
-
-    def add(self, parent, row, key, label, kind, **o):
-        ttk.Label(parent, text=T(label)).grid(row=row, column=0, sticky="w", pady=5, padx=(0, 14))
-        if kind == "combo":
-            var = tk.StringVar()
-            # angezeigt wird die Übersetzung, gespeichert der interne (deutsche) Wert
-            self.maps[key] = {T(v): v for v in o["values"]}
-            w = ttk.Combobox(parent, textvariable=var, values=list(self.maps[key]), state="readonly",
-                             width=o.get("width", 20))
-        elif kind == "int":
-            var = tk.StringVar()
-            w = ttk.Spinbox(parent, from_=o.get("lo", 0), to=o.get("hi", 100), increment=o.get("step", 1),
-                            textvariable=var, width=7)
-        elif kind == "float":
-            var = tk.DoubleVar()
-            w = ttk.Frame(parent)
-            ttk.Scale(w, from_=o.get("lo", 0), to=o.get("hi", 1), variable=var, length=180).pack(side="left")
-            val = ttk.Label(w, width=5)
-            val.pack(side="left", padx=6)
-            var.trace_add("write", lambda *_, v=var, l=val: l.config(text=f"{v.get():.2f}"))
-        elif kind == "bool":
-            var = tk.BooleanVar()
-            style = "Switch.TCheckbutton" if sv_ttk else "TCheckbutton"
-            w = ttk.Checkbutton(parent, variable=var, style=style)
-        elif kind == "color":
-            var = tk.StringVar()
-            w = ttk.Frame(parent)
-            sw = tk.Label(w, width=3, cursor="hand2", highlightthickness=1, highlightbackground="#888")
-            sw.pack(side="left", fill="y")
-            ttk.Entry(w, textvariable=var, width=9).pack(side="left", padx=6)
-
-            def pick(v=var):
-                c = colorchooser.askcolor(color=v.get() or "#ffffff")
-                if c and c[1]:
-                    v.set(c[1])
-            sw.bind("<Button-1>", lambda e: pick())
-
-            def upd(*_, v=var, s=sw):
-                val = v.get()
-                if len(val) == 7 and val.startswith("#"):
-                    try:
-                        s.config(background=val)
-                    except tk.TclError:
-                        pass
-            var.trace_add("write", upd)
-        elif kind == "file":
-            var = tk.StringVar()
-            w = ttk.Frame(parent)
-            ttk.Entry(w, textvariable=var, width=26).pack(side="left")
-
-            def browse(v=var):
-                p = filedialog.askopenfilename(filetypes=[(T("Bilder"), "*.png *.jpg *.jpeg *.gif *.bmp *.webp")])
-                if p:
-                    v.set(p)
-            ttk.Button(w, text=T("Durchsuchen …"), command=browse).pack(side="left", padx=6)
-        else:
-            var = tk.StringVar()
-            w = ttk.Entry(parent, textvariable=var, width=o.get("width", 24))
-        w.grid(row=row, column=1, sticky="w", pady=5)
-        var.trace_add("write", lambda *_: self._changed())
-        self.fields[key] = (var, kind)
-
-    def load(self, item):
-        self.item = item
-        self.loading = True
-        for key, (var, kind) in self.fields.items():
-            v = item.get(key)
-            if v is None:
-                continue
-            if kind == "file" and str(v).startswith("data:"):
-                v = T("(eingefügtes Bild)")
-            try:
-                var.set(T(v) if kind == "combo" else v)
-            except tk.TclError:
-                pass
-        self.loading = False
-
-    def _changed(self):
-        if self.loading or self.item is None:
-            return
-        for key, (var, kind) in self.fields.items():
-            try:
-                v = var.get()
-            except (tk.TclError, ValueError):
-                continue
-            if kind == "int":
-                try:
-                    v = float(v)
-                    v = int(v) if v == int(v) else v
-                except ValueError:
-                    continue
-            elif kind == "float":
-                v = round(float(v), 2)
-            elif kind == "bool":
-                v = bool(v)
-            elif kind == "color" and not (len(v) == 7 and v.startswith("#")):
-                continue
-            elif kind == "combo":
-                v = self.maps[key].get(v, v)
-            elif kind == "file" and v == T("(eingefügtes Bild)"):
-                continue   # eingebettetes Bild unverändert lassen
-            self.item[key] = v
-        self.on_change()
-
-
 def section(parent, title):
     """Karte mit Überschrift."""
     f = ttk.Frame(parent, padding=(4, 4))
@@ -632,13 +521,14 @@ class ElementTabs:
 
         t = tab(nb, "  Text  ")
         f.add(t, 0, "text", "Text", "text")
-        f.add(t, 1, "text_color", "Farbe", "color")
-        f.add(t, 2, "text_size", "Größe", "float", lo=0.4, hi=2.5)
-        f.add(t, 3, "text_pos", "Position", "combo", values=B.TEXT_POS)
-        f.add(t, 4, "text_plate", "Hintergrund", "combo", values=B.TEXT_PLATES)
-        f.add(t, 5, "text_x", "Versatz waagerecht", "int", lo=-200, hi=200, step=2)
-        f.add(t, 6, "text_y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
-        f.add(t, 7, "text_rot", "Drehung (°)", "int", lo=-180, hi=180, step=5)
+        f.add(t, 1, "text_font", "Schrift", "font", sample=lambda: (self.item or {}).get("text", ""))
+        f.add(t, 2, "text_color", "Farbe", "color")
+        f.add(t, 3, "text_size", "Größe", "float", lo=0.4, hi=2.5)
+        f.add(t, 4, "text_pos", "Position", "combo", values=B.TEXT_POS)
+        f.add(t, 5, "text_plate", "Hintergrund", "combo", values=B.TEXT_PLATES)
+        f.add(t, 6, "text_x", "Versatz waagerecht", "int", lo=-200, hi=200, step=2)
+        f.add(t, 7, "text_y", "Versatz senkrecht", "int", lo=-70, hi=70, step=2)
+        f.add(t, 8, "text_rot", "Drehung (°)", "int", lo=-180, hi=180, step=5)
 
         self._build_extras(tab(nb, "  Weitere Symbole  "))
 
@@ -1042,6 +932,10 @@ class RibbonDesigner(tk.Tk):
         mb.pack(side="left", padx=6)
 
         ttk.Button(bar, text=T("✨  KI-Entwurf"), command=self.open_ki).pack(side="left", padx=(0, 6))
+        mb, mx = self._menu(bar, T("✒  Extras"))
+        mx.add_command(label=T("Serie aus aktuellem Eintrag …"), command=self.open_serie)
+        mx.add_command(label=T("Verleihungsurkunde …"), command=self.open_urkunde)
+        mb.pack(side="left", padx=(0, 6))
 
         mb, mp = self._menu(bar, T("🗀  Projekt"))
         mp.add_command(label=T("Neues Projekt"), command=self.new_project, accelerator=T("Strg+N"))
@@ -1063,6 +957,7 @@ class RibbonDesigner(tk.Tk):
         me.add_command(label=T("Alle Einträge einzeln als PNG …"), command=self.export_all)
         me.add_command(label=T("Ribbon-Leiste als PNG …"), command=self.export_rack)
         me.add_separator()
+        me.add_command(label=T("Verleihungsurkunde (PNG / PDF) …"), command=self.open_urkunde)
         me.add_command(label=T("Für Arma 3 / Arma Reforger / Arma 4 …"), command=self.export_arma)
         mb.pack(side="right", padx=6)
         self.var_cell = tk.StringVar(value="76")
@@ -1245,6 +1140,30 @@ class RibbonDesigner(tk.Tk):
         self.current = len(self.items) - 1
         self._refresh_list()
         self._select(self.current)
+
+    def open_serie(self):
+        """Fenster für den Serien-Generator: mehrere Stufen aus dem aktuellen Eintrag."""
+        if item_type(self.items[self.current]) not in ELEMENT_TYPES:
+            messagebox.showinfo(APP_TITLE, T("Aus einem fertigen Bild lässt sich keine Serie machen. Bitte ein "
+                                             "Bild-Ribbon oder Ordensband auswählen."))
+            return
+        serie_dialog.SerieDialog(self, self.items[self.current], render_item,
+                                 "Accent.TButton" if sv_ttk else "TButton")
+
+    def add_series(self, source, items, replace=False):
+        """Serie direkt hinter ihren Ausgangs-Eintrag einfügen (oder ihn ersetzen)."""
+        at = next((i for i, it in enumerate(self.items) if it is source), None)
+        if at is None:   # Eintrag wurde inzwischen gelöscht
+            at = len(self.items)
+        elif not replace:
+            at += 1
+        self.items[at:at + (1 if replace and at < len(self.items) else 0)] = items
+        self._refresh_list()
+        self._select(at)
+
+    def open_urkunde(self):
+        """Fenster für Verleihungsurkunden."""
+        urkunde_dialog.UrkundeDialog(self, render_item, save_png, "Accent.TButton" if sv_ttk else "TButton")
 
     def open_ki(self):
         """Fenster für Entwürfe mit der lokalen KI (nur einmal offen)."""
@@ -1763,7 +1682,7 @@ class RibbonDesigner(tk.Tk):
     PROPS = {"kranz": ("wreath", "wreath_style", "wreath_metal", "wreath_size", "wreath_x", "wreath_y", "wreath_rot"),
              "sterne": ("stars", "star_layout", "star_metal", "star_size", "star_x", "star_y", "star_rot",
                         "star_avoid"),
-             "text": ("text", "text_color", "text_size", "text_pos", "text_plate", "text_x", "text_y", "text_rot")}
+             "text": ("text", "text_font", "text_color", "text_size", "text_pos", "text_plate", "text_x", "text_y", "text_rot")}
 
     def _clip_key(self, fn):
         w = self.focus_get()

@@ -5,6 +5,19 @@ Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröf
 *Every push to `main` automatically builds a new `RibbonDesigner.exe` and publishes it under
 [Releases](../../releases) as “Version N”.*
 
+## Version 6 – 22.12.2026
+- **Verleihungsurkunden** („Extras“ → „Verleihungsurkunde …“): fertige Urkunde in A4 mit Ribbon, Dienstgrad, Name, Text,
+  Datum, Unterschrift, goldenem Siegel und Eichenlaub-Rahmen. Hoch- oder Querformat, drei Papiere, eigenes Clan-Logo,
+  Export als PNG oder druckfertiges PDF
+- **Serien-Generator** („Extras“ → „Serie aus aktuellem Eintrag …“): macht aus einem Ribbon bis zu 12 Stufen, mit mehr
+  Sternen, Bronze/Silber/Gold, Zahlen oder Zierlinien. Die Vorschau zeigt die ganze Serie vor dem Übernehmen
+- **Schriftauswahl** für den Text auf Ribbons und für Urkunden: acht mitgelieferte Schriften und alle Schriften des PCs,
+  mit Suche und Vorschau. Ältere Projekte sehen aus wie bisher
+- *Award certificates (“Extras” → “Award certificate …”): A4 certificate with ribbon, rank, name, text, date, signature,
+  golden seal and oak leaf frame, exported as PNG or print-ready PDF. Series generator (“Extras” → “Series from current
+  entry …”): turns one ribbon into up to 12 levels with stars, bronze/silver/gold, numbers or accent lines. Font choice for
+  ribbon texts and certificates: eight bundled fonts plus every font on your PC. Older projects look the same as before.*
+
 ## Version 5 – 22.12.2026
 - **KI-Entwurf mit eigener lokaler KI** (Knopf „✨ KI-Entwurf“): Ribbon beschreiben, bis zu drei Vorschläge ansehen und
   als normal bearbeitbaren Eintrag übernehmen. Wahlweise nah an den Vorlagen, frei oder gemischt; vorhandene Einträge

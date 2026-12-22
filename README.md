@@ -98,6 +98,24 @@ und einen als normal bearbeitbaren Eintrag übernehmen. Auch vorhandene Ribbons 
 Das Sprachmodell (4,2 oder 6,7 GB) wird nur auf Wunsch einmalig geladen. Danach läuft die KI kostenlos und ohne Internet,
 Beschreibungen und Ribbons bleiben auf dem PC.
 
+## Verleihungsurkunden
+Menü „✒ Extras“ → „Verleihungsurkunde …“: Ribbon wählen, Dienstgrad, Name, Text und Datum eintragen, fertig. Dazu Clan-Logo,
+Hoch- oder Querformat, drei Papiere (Elfenbein, Weiß, Dunkel), Rahmenfarbe, Siegel und Schriften. Gespeichert wird als
+PNG (Discord, Website) oder als PDF in A4 mit 300 dpi zum Drucken. Clan, Logo, Text und Gestaltung merkt sich das Programm.
+
+![Verleihungsurkunde](docs/urkunde.png)
+
+## Serien-Generator
+Menü „✒ Extras“ → „Serie aus aktuellem Eintrag …“: macht aus einem Ribbon bis zu 12 Stufen. Je Stufe ändern sich
+Sterne, Metall (Bronze → Silber → Gold), Text (z. B. 100, 200, 300) oder Zierlinien, auch kombiniert.
+
+![Serien-Generator](docs/serie.png)
+
+## Schriften
+Im Reiter „Text“ stehen acht mitgelieferte Schriften zur Wahl, „Alle Schriften …“ zeigt zusätzlich alle auf dem PC
+installierten. Fehlt eine Schrift auf einem anderen PC, erscheint dort die Standardschrift. Die mitgelieferten Schriften
+haben eigene freie Lizenzen, siehe [schriften/LIZENZEN.txt](schriften/LIZENZEN.txt).
+
 ## Leiste und Export
 - Reihenfolge in der Liste = Rang; unvollständige Reihe oben mittig; Bänder pro Reihe einstellbar
 - Alle Arten lassen sich in einer Leiste mischen
