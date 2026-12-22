@@ -88,19 +88,15 @@ Menü „Vorlagen“:
 - *Ordensbänder*: vier Beispiel-Bandschnallen
 
 ## KI-Entwurf (läuft auf dem eigenen PC)
-Knopf „✨ KI-Entwurf“: beschreiben, was du dir vorstellst (z. B. „Sanitäter-Ribbon, rot-weiß, zwei Sterne“), und bis zu
-drei Vorschläge ansehen. „Übernehmen“ legt einen Vorschlag als normalen, voll bearbeitbaren Eintrag an.
-- **Stil**: „Nah an den Vorlagen“, „Frei und kreativ“ oder „Gemischt“ (vom vorlagennahen Entwurf bis zur eigenen Idee)
-- **Vorhandenes ändern**: „Aktuellen Eintrag ändern“ anhaken und z. B. „Kranz silbern, Rand schwarz“ schreiben. Das
-  Original bleibt erhalten
-- **Einrichtung**: Beim ersten Mal wird auf Wunsch einmalig ein Sprachmodell geladen: Gemma 4 12B (6,7 GB, für
-  Grafikkarten ab 10 GB Speicher) oder Gemma 4 E4B (4,2 GB, für schwächere PCs, ohne Grafikkarte langsam)
-- **Privat und kostenlos**: Nur der Download braucht Internet. Beschreibungen und Ribbons verlassen den PC nicht
-- Nach 5 Minuten ohne Benutzung gibt die KI den Grafikspeicher wieder frei. Löschen: „KI-Modell …“ → „KI vom PC löschen“
-- Die KI kombiniert, was der Ribbon Designer kann (Streifen, Kranz, Sterne, vorhandene Symbole, Text). Neue Symbole
-  zeichnet sie nicht
-- Verwendet werden [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT-Lizenz) und
-  [Gemma 4](https://huggingface.co/unsloth/gemma-4-12B-it-qat-GGUF) von Google (Apache-2.0-Lizenz)
+Knopf „✨ KI-Entwurf“: Ribbon beschreiben (z. B. „Sanitäter-Ribbon, rot-weiß, zwei Sterne“), bis zu drei Vorschläge ansehen
+und einen als normal bearbeitbaren Eintrag übernehmen. Auch vorhandene Ribbons lassen sich so ändern.
+
+**[➜ Anleitung: KI einrichten und verwenden](docs/KI-ANLEITUNG.md)**
+
+![KI-Entwurf](docs/ki_entwurf.png)
+
+Das Sprachmodell (4,2 oder 6,7 GB) wird nur auf Wunsch einmalig geladen. Danach läuft die KI kostenlos und ohne Internet,
+Beschreibungen und Ribbons bleiben auf dem PC.
 
 ## Leiste und Export
 - Reihenfolge in der Liste = Rang; unvollständige Reihe oben mittig; Bänder pro Reihe einstellbar

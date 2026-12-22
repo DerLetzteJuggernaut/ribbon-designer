@@ -11,9 +11,11 @@ Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröf
   lassen sich per Beschreibung ändern
 - Die KI läuft nur auf dem eigenen PC. Das Sprachmodell (4,2 oder 6,7 GB) wird erst auf Wunsch geladen und lässt sich im
   Programm wieder löschen. Ohne KI bleibt alles wie bisher
+- [Anleitung zur KI](https://github.com/DerLetzteJuggernaut/ribbon-designer/blob/main/docs/KI-ANLEITUNG.md)
 - *AI design with its own local AI (“✨ AI design” button): describe a ribbon, look at up to three suggestions and add one
   as a normal editable entry – close to the templates, free or mixed. Existing entries can be changed by description. The
-  AI runs only on your PC; the language model (4.2 or 6.7 GB) is downloaded only if you want it and can be deleted again.*
+  AI runs only on your PC; the language model (4.2 or 6.7 GB) is downloaded only if you want it and can be deleted again.
+  [Guide to the AI](https://github.com/DerLetzteJuggernaut/ribbon-designer/blob/main/docs/AI-GUIDE.md)*
 
 ## Version 4 – 18.12.2026
 - **Nutzungsbedingungen** ([LICENSE](https://github.com/DerLetzteJuggernaut/ribbon-designer/blob/main/LICENSE)): Programm kostenlos nutzbar, erstellte Ribbons frei verwendbar,

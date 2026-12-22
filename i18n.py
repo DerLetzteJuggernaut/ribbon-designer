@@ -229,7 +229,7 @@ EN = {
     "Beispiele:": "Examples:",
     "Sanitäter-Ribbon, rot-weiß, zwei Sterne": "Medic ribbon, red and white, two stars",
     "Auszeichnung für den besten Hubschrauberpiloten": "Award for the best helicopter pilot",
-    "Ribbon für 1000 Stunden Einsatz, sehr prunkvoll": "Ribbon for 1000 hours of service, very ornate",
+    "1000 Stunden Einsatz, prunkvoll": "1000 hours of service, ornate",
     "Stil": "Style", "Vorschläge": "Suggestions", "Gemischt": "Mixed", "Nah an den Vorlagen": "Close to the templates",
     "Frei und kreativ": "Free and creative",
     "Aktuellen Eintrag ändern statt neu entwerfen": "Change the current entry instead of starting fresh",

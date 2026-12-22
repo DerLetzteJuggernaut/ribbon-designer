@@ -90,18 +90,15 @@ double-click = colour. Plus quick colours, “＋ Left/Right”, “Equal width�
 - *Service ribbons*: four example ribbon bars
 
 ## AI design (runs on your own PC)
-“✨ AI design” button: describe what you have in mind (e.g. “Medic ribbon, red and white, two stars”) and look at up to
-three suggestions. “Use this” adds a suggestion as a normal, fully editable entry.
-- **Style**: “Close to the templates”, “Free and creative” or “Mixed” (from a template-based design to an original idea)
-- **Change what you have**: tick “Change the current entry” and write e.g. “silver wreath, black edge”. The original is kept
-- **Setup**: the first time, a language model is downloaded once if you agree: Gemma 4 12B (6.7 GB, for graphics cards
-  with 10 GB of memory or more) or Gemma 4 E4B (4.2 GB, for weaker PCs, slow without a graphics card)
-- **Private and free**: only the download needs the internet. Descriptions and ribbons never leave your PC
-- After 5 minutes without use the AI frees the graphics memory. To delete it: “AI model …” → “Delete the AI from this PC”
-- The AI combines what the Ribbon Designer offers (stripes, wreath, stars, existing symbols, text). It does not draw new
-  symbols
-- Uses [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT licence) and
-  [Gemma 4](https://huggingface.co/unsloth/gemma-4-12B-it-qat-GGUF) by Google (Apache 2.0 licence)
+“✨ AI design” button: describe a ribbon (e.g. “Medic ribbon, red and white, two stars”), look at up to three suggestions
+and add one as a normal editable entry. You can change existing ribbons the same way.
+
+**[➜ Guide: set up and use the AI](docs/AI-GUIDE.md)**
+
+![AI design (German interface)](docs/ki_entwurf.png)
+
+The language model (4.2 or 6.7 GB) is downloaded once, only if you want it. After that the AI is free and works without
+internet; descriptions and ribbons stay on your PC.
 
 ## Rack and export
 - Order in the list = rank; an incomplete row sits centred on top; ribbons per row adjustable

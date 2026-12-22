@@ -15,7 +15,7 @@ from i18n import T
 
 CARD_W = 330
 EXAMPLES = ("Sanitäter-Ribbon, rot-weiß, zwei Sterne", "Auszeichnung für den besten Hubschrauberpiloten",
-            "Ribbon für 1000 Stunden Einsatz, sehr prunkvoll")
+            "1000 Stunden Einsatz, prunkvoll")
 
 
 def _gb(n):
