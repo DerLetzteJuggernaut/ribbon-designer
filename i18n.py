@@ -289,7 +289,7 @@ EN = {
     "{ribbon}, {name} und {dienstgrad} werden automatisch ersetzt.": "{ribbon}, {name} and {rank} are filled in automatically.",
     "Clanname": "Clan name", "Clan-Logo": "Clan logo", "Überschrift": "Heading", "Papier": "Paper",
     "Rahmenfarbe": "Frame colour", "Goldenes Siegel": "Golden seal", "Schrift Überschrift": "Heading font",
-    "Schrift Name": "Name font", "Schrift Text": "Text font", "A4 hoch": "A4 portrait", "A4 quer": "A4 landscape",
+    "Schrift Name": "Name font", "Schrift Unterschrift": "Signature font", "Schrift Text": "Text font", "A4 hoch": "A4 portrait", "A4 quer": "A4 landscape",
     "Elfenbein": "Ivory", "⤓  Als PNG speichern …": "⤓  Save as PNG …", "⤓  Als PDF speichern …": "⤓  Save as PDF …",
     "PDF-Dokument": "PDF document", "Urkunde wird gespeichert …": "Saving certificate …",
     "Papierstruktur": "Paper texture", "Struktur auf dem Gold": "Texture on the gold",

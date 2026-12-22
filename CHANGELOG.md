@@ -5,6 +5,13 @@ Jeder Push auf `main` baut automatisch eine neue `RibbonDesigner.exe` und veröf
 *Every push to `main` automatically builds a new `RibbonDesigner.exe` and publishes it under
 [Releases](../../releases) as “Version N”.*
 
+## Version 8 – 22.12.2026
+- **Unterschrift auf der Urkunde**: Der Name steht nicht mehr doppelt. Unter der Linie steht nur noch die Funktion; der
+  gedruckte Name erscheint nur, wenn von Hand unterschrieben wird
+- **Zehn weitere Handschriften** für die Unterschrift, wählbar im Feld „Schrift Unterschrift“
+- *Certificate signature: the name no longer appears twice; the printed name is only shown when signing by hand. Ten more
+  handwriting fonts, selectable under “Signature font”.*
+
 ## Version 7 – 22.12.2026
 - **Neue Papiere für Verleihungsurkunden**: Pergament, Büttenpapier, Leinen, Marmor, Kraftpapier, dezentes Tarnmuster,
   schwarzer Marmor mit Goldadern, dunkelbraunes Leder und dunkelblauer Samt. Der Regler „Papierstruktur“ macht die Textur

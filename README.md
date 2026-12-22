@@ -114,7 +114,7 @@ Sterne, Metall (Bronze → Silber → Gold), Text (z. B. 100, 200, 300) oder Zie
 ![Serien-Generator](docs/serie.png)
 
 ## Schriften
-Im Reiter „Text“ stehen acht mitgelieferte Schriften zur Wahl, „Alle Schriften …“ zeigt zusätzlich alle auf dem PC
+Im Reiter „Text“ stehen acht mitgelieferte Schriften zur Wahl (für Unterschriften auf Urkunden elf Handschriften), „Alle Schriften …“ zeigt zusätzlich alle auf dem PC
 installierten. Fehlt eine Schrift auf einem anderen PC, erscheint dort die Standardschrift. Die mitgelieferten Schriften
 haben eigene freie Lizenzen, siehe [schriften/LIZENZEN.txt](schriften/LIZENZEN.txt).
 

@@ -20,7 +20,7 @@ def defaults():
     """Neue Urkunde. Texte in der Sprache der Oberfläche setzt das Fenster ein."""
     return {"format": "A4 hoch", "paper": "Elfenbein", "texture": 1.0, "gold_texture": 0.0, "color": "#14284b", "logo": "", "clan": "", "title": "",
             "rank": "", "name": "", "text": "", "date": "", "date_label": "", "signature": "", "role": "", "signed": True, "seal": True,
-            "font_title": "Cinzel", "font_name": "Cinzel", "font_text": "EB Garamond"}
+            "font_title": "Cinzel", "font_name": "Cinzel", "font_text": "EB Garamond", "font_signature": "Great Vibes"}
 
 
 def fill(text, data, ribbon_name):
@@ -156,6 +156,14 @@ def _fit_font(name, size, text, width):
     font = fonts.load(name, size, text)
     wide = font.getlength(text)
     return fonts.load(name, size * width / wide, text) if wide > width else font
+
+
+def _signature_font(name, text, s, width):
+    """Handschriften fallen sehr verschieden groß aus: auf die Höhe von Great Vibes bringen."""
+    def height(n):
+        box = fonts.load(n, 200, text).getbbox("Hg")
+        return max(box[3] - box[1], 1)
+    return _fit_font(name, min(22, 11 * height("Great Vibes") / height(name)) * s, text, width)
 
 
 def _spaced(d, cx, y, text, font, fill, gap):
@@ -296,13 +304,14 @@ def render(data, ribbon, ribbon_name="", s=4.0, logo=None):
         x = cx + sx * off * s
         d.line([(x - half * s, base_y), (x + half * s, base_y)], fill=soft, width=max(1, round(0.3 * s)))
         if value:
-            font = _fit_font("Great Vibes" if script else data["font_text"], (11 if script else 6) * s, value,
-                             (2 * half - 4) * s)
+            width = (2 * half - 4) * s
+            font = _signature_font(data["font_signature"], value, s, width) if script else \
+                _fit_font(data["font_text"], 6 * s, value, width)
             d.text((x, base_y - (2.2 if script else 1.8) * s), value, font=font, fill=ink, anchor="ms")
-        if script:   # unter der Linie: Name und Funktion
-            label = "\n".join(v for v in (data["signature"].strip(), data["role"].strip()) if v)
+        if script:   # unter der Linie: Funktion. Der Name nur, wenn dort von Hand unterschrieben wird
+            label = "\n".join(v for v in ("" if value else data["signature"].strip(), data["role"].strip()) if v)
         for i, t in enumerate(label.split("\n") if label else []):
-            d.text((x, base_y + (4 + i * 5) * s), t, font=_fit_font(data["font_text"], 4.2 * s, t, 2 * half * s),
+            d.text((x, base_y + (5 + i * 5) * s), t, font=_fit_font(data["font_text"], 4.2 * s, t, 2 * half * s),
                    fill=soft, anchor="mm")
     if data["seal"]:
         seal = _seal(s, clan, color)

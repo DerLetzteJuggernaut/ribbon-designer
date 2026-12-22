@@ -21,7 +21,20 @@ BUNDLED = {
     "Saira Stencil One": "SairaStencilOne-Regular.ttf",
     "Oswald": "Oswald-Bold.ttf",
     "Special Elite": "SpecialElite-Regular.ttf",
+    # Handschriften, vor allem für Unterschriften
+    "Alex Brush": "AlexBrush-Regular.ttf",
+    "Allura": "Allura-Regular.ttf",
+    "Caveat": "Caveat-Bold.ttf",
+    "Dancing Script": "DancingScript-Bold.ttf",
+    "Herr Von Muellerhoff": "HerrVonMuellerhoff-Regular.ttf",
+    "Homemade Apple": "HomemadeApple-Regular.ttf",
+    "Mr Dafoe": "MrDafoe-Regular.ttf",
+    "Mrs Saint Delafield": "MrsSaintDelafield-Regular.ttf",
+    "Pinyon Script": "PinyonScript-Regular.ttf",
+    "Sacramento": "Sacramento-Regular.ttf",
 }
+HANDWRITING = ["Great Vibes", *list(BUNDLED)[list(BUNDLED).index("Special Elite") + 1:]]
+GENERAL = [n for n in BUNDLED if n == "Great Vibes" or n not in HANDWRITING]
 _EXT = (".ttf", ".otf", ".ttc", ".otc")
 _system = None
 
